@@ -3,11 +3,11 @@
  *
  * File layout (top to bottom):
  *   1. translations      UI strings per language (en, fr, tr, ja, zh) + tutorial HTML
- *   2. language          setLanguage(), label/diff/sim text refresh
+ *   2. language          setLanguage(), language detection and choice
  *   3. state             slots, files, images, dirty flag
- *   4. slots & preview   drop zones, loadFile(), updatePreview(), blend/opacity
+ *   4. slots & preview   drop zones, loadFile(), updatePreview(), preview modes
  *   5. settings.ini      generateSettingsIni() and the ZIP export button
- *   6. simulation       "Simulate pattern": a small state machine that mimics the
+ *   6. simulation       "Simulation" mode: a small state machine that mimics the
  *                        Flood Tuber OBS plugin (talking / idle / action / blink)
  *   7. magic wand        image editor: background removal (flood fill, erasers) and the
  *                        difference eraser (copies the model's pixels), undo/redo, zoom
@@ -29,29 +29,49 @@
  * in 1.4.0 carry data-since="1.4.0" in index.html; is13() is the test used in this file.
  *
  * To add a language: copy the `en` block below, translate every key, then add a
- * matching <button data-lang="xx"> in index.html.
+ * matching <option value="xx"> in #langSelect (index.html).
  */
 const translations = {
   en: {
     title: "Flood Tuber Package Builder",
-    subtitle: "Drop PNG, GIF, APNG or WebP into the slots, check the overlay, then download a ZIP with settings.ini.",
+    slotsTitle: "Images",
+    slotsHint: "Only idle is required. Drop a file anywhere in a slot.",
+    eyesOpen: "Eyes open",
+    eyesClosed: "Eyes closed",
+    slotIdle: "Idle",
+    slotTalk: "Talk",
+    slotAction: "Action",
+    startHere: "Start here",
+    slotAdd: "Add {file}",
+    slotCompare: "Compare {file} with idle",
+    previewTitle: "Preview",
+    viewModes: "Preview mode",
+    modeLayers: "Layers",
+    modeDiff: "Differences",
+    modeSim: "Simulation",
+    viewOptions: "Preview options",
+    stateOver: "{file} over idle",
+    stateDiff: "{file} compared with idle: {pct} %",
+    zoomIn: "Zoom in (+)",
+    zoomOut: "Zoom out (−)",
+    zoomFitTip: "Fit to preview (0)",
+    bgColor: "Background colour",
+    stackEmpty: "Add idle: your avatar shows here and stays visible while you work.",
+    settingsTitle: "Settings",
+    settingsHint: "Saved in settings.ini. The default values are fine to start with.",
+    groupVoice: "Voice",
+    groupBlink: "Blink",
+    groupAction: "Action",
+    groupMotion: "Motion",
+    generateZip: "Download ZIP",
+    exportReady: "{n} of {total} images, ready to export.",
+    exportMissing: "Add idle to be able to export.",
+    langLabel: "Language",
+    globalOpacity: "Opacity:",
     avatarName: "Avatar name (folder):",
     authorName: "Author:",
-    slotsTitle: "Sprite slots",
-    required: "required",
     clickOrDrop: "Click or drop",
-    previewTitle: "Overlay preview",
-    stackEmpty: "Add idle to see the stack.",
-    globalOpacity: "Opacity:",
-    diffMode: "Difference",
-    diffNormal: "Normal mode",
-    toggleAll: "Show / Hide all",
-    settingsTitle: "settings.ini",
-    generateZip: "Download ZIP package",
-    credits: "Character makers that match the expression slots:",
     idleRequired: "idle is required!",
-    simulate: "Simulate pattern",
-    simulateStop: "Stop simulation",
     simIdle: "IDLE",
     simTalking: "TALKING",
     simAction: "ACTION",
@@ -94,9 +114,9 @@ const translations = {
 <ol>
 <li>Create your images with a generator, or use your own drawings.</li>
 <li>Drop each expression into its slot. <code>idle</code> is required; <code>talk_a/b/c</code> are the mouth images while speaking, and the <code>_blink</code> variants handle blinking while speaking.</li>
-<li>Check the alignment with the preview and layers (Difference mode).</li>
+<li>Click a slot to compare its image with idle in the preview (Layers and Differences modes).</li>
 <li>If the background gets in the way, use the magic wand, the eraser or the magic eraser.</li>
-<li>Test the behaviour with "Simulate pattern".</li>
+<li>Test the behaviour with the Simulation mode.</li>
 <li>Adjust the <code>settings.ini</code> values, then download the ZIP.</li>
 <li>Unzip the file and place the avatar folder where the Flood Tuber plugin looks for it (see the plugin README).</li>
 </ol>`,
@@ -139,24 +159,44 @@ const translations = {
   },
   fr: {
     title: "Flood Tuber Package Builder",
-    subtitle: "Glissez vos images (PNG / GIF / APNG / WebP) dans les slots, vérifiez l’alignement, générez le settings.ini et téléchargez le package ZIP.",
+    slotsTitle: "Images",
+    slotsHint: "Seule idle est obligatoire. Déposez un fichier n’importe où dans une case.",
+    eyesOpen: "Yeux ouverts",
+    eyesClosed: "Yeux fermés",
+    slotIdle: "Repos",
+    slotTalk: "Parole",
+    slotAction: "Action",
+    startHere: "Commencez ici",
+    slotAdd: "Ajouter {file}",
+    slotCompare: "Comparer {file} à idle",
+    previewTitle: "Aperçu",
+    viewModes: "Mode d’aperçu",
+    modeLayers: "Calques",
+    modeDiff: "Différences",
+    modeSim: "Simulation",
+    viewOptions: "Options d’aperçu",
+    stateOver: "{file} sur idle",
+    stateDiff: "{file} comparée à idle : {pct} %",
+    zoomIn: "Zoomer (+)",
+    zoomOut: "Dézoomer (−)",
+    zoomFitTip: "Ajuster à l’aperçu (0)",
+    bgColor: "Couleur de fond",
+    stackEmpty: "Ajoutez idle : votre avatar s’affiche ici et reste visible pendant que vous travaillez.",
+    settingsTitle: "Réglages",
+    settingsHint: "Enregistrés dans settings.ini. Les valeurs par défaut conviennent pour commencer.",
+    groupVoice: "Voix",
+    groupBlink: "Clignement",
+    groupAction: "Action",
+    groupMotion: "Mouvement",
+    generateZip: "Télécharger le ZIP",
+    exportReady: "{n} images sur {total}, prêt à exporter.",
+    exportMissing: "Ajoutez idle pour pouvoir exporter.",
+    langLabel: "Langue",
+    globalOpacity: "Opacité :",
     avatarName: "Nom de l’avatar (dossier) :",
     authorName: "Auteur :",
-    slotsTitle: "Emplacements des sprites",
-    required: "requis",
     clickOrDrop: "Cliquez ou déposez",
-    previewTitle: "Prévisualisation / Superposition (calques)",
-    stackEmpty: "Ajoutez idle pour voir la superposition.",
-    globalOpacity: "Opacité globale :",
-    diffMode: "Mode Différence",
-    diffNormal: "Mode normal",
-    toggleAll: "Tout afficher / masquer",
-    settingsTitle: "settings.ini",
-    generateZip: "Générer et télécharger le package ZIP",
-    credits: "Générateurs de personnages compatibles avec les emplacements d’expressions :",
     idleRequired: "idle est obligatoire !",
-    simulate: "Simuler le paterne",
-    simulateStop: "Arrêter la simulation",
     simIdle: "REPOS",
     simTalking: "PARLE",
     simAction: "ACTION",
@@ -199,9 +239,9 @@ const translations = {
 <ol>
 <li>Crée tes images avec un générateur, ou utilise tes propres dessins.</li>
 <li>Dépose chaque expression dans son emplacement. <code>idle</code> est obligatoire ; <code>talk_a/b/c</code> sont les images de bouche pendant la parole, et les variantes <code>_blink</code> gèrent le clignement en parlant.</li>
-<li>Vérifie l’alignement avec l’aperçu et les calques (Mode Différence).</li>
+<li>Clique sur une case pour comparer son image à idle dans l’aperçu (modes Calques et Différences).</li>
 <li>Si le fond gêne, utilise la baguette magique, la gomme ou la gomme magique.</li>
-<li>Teste le comportement avec « Simuler le paterne ».</li>
+<li>Teste le comportement avec le mode Simulation.</li>
 <li>Règle les valeurs de <code>settings.ini</code>, puis télécharge le ZIP.</li>
 <li>Décompresse le ZIP et place le dossier de l’avatar là où le plugin Flood Tuber le cherche (voir le README du plugin).</li>
 </ol>`,
@@ -243,24 +283,44 @@ const translations = {
   },
   ja: {
     title: "Flood Tuber パッケージビルダー",
-    subtitle: "画像（PNG / GIF / APNG / WebP）をスロットにドラッグ＆ドロップし、位置合わせを確認して settings.ini を生成し、ZIPパッケージをダウンロードします。",
+    slotsTitle: "画像",
+    slotsHint: "必須なのは idle だけです。ファイルはスロット内のどこにでもドロップできます。",
+    eyesOpen: "目を開けた状態",
+    eyesClosed: "目を閉じた状態",
+    slotIdle: "待機",
+    slotTalk: "会話",
+    slotAction: "アクション",
+    startHere: "ここから開始",
+    slotAdd: "{file} を追加",
+    slotCompare: "{file} を idle と比較",
+    previewTitle: "プレビュー",
+    viewModes: "プレビューモード",
+    modeLayers: "レイヤー",
+    modeDiff: "差分",
+    modeSim: "シミュレーション",
+    viewOptions: "プレビューの設定",
+    stateOver: "idle の上に {file}",
+    stateDiff: "{file} と idle の差分：{pct} %",
+    zoomIn: "拡大 (+)",
+    zoomOut: "縮小 (−)",
+    zoomFitTip: "プレビューに合わせる (0)",
+    bgColor: "背景色",
+    stackEmpty: "idle を追加すると、アバターがここに表示され、作業中も見えたままになります。",
+    settingsTitle: "設定",
+    settingsHint: "settings.ini に保存されます。最初は初期値のままで問題ありません。",
+    groupVoice: "音声",
+    groupBlink: "まばたき",
+    groupAction: "アクション",
+    groupMotion: "動き",
+    generateZip: "ZIP をダウンロード",
+    exportReady: "{total} 枚中 {n} 枚、書き出しできます。",
+    exportMissing: "書き出すには idle を追加してください。",
+    langLabel: "言語",
+    globalOpacity: "不透明度:",
     avatarName: "アバター名（フォルダ）:",
     authorName: "作者:",
-    slotsTitle: "スプライトスロット",
-    required: "必須",
     clickOrDrop: "クリックまたはドロップ",
-    previewTitle: "プレビュー / 重ね合わせ（レイヤー）",
-    stackEmpty: "スタックを見るには idle を追加してください。",
-    globalOpacity: "全体の不透明度:",
-    diffMode: "差分モード",
-    diffNormal: "通常モード",
-    toggleAll: "すべて表示 / 非表示",
-    settingsTitle: "settings.ini",
-    generateZip: "ZIPパッケージを生成してダウンロード",
-    credits: "表情スロットに対応するキャラクター作成ツール：",
     idleRequired: "idle は必須です！",
-    simulate: "パターンをシミュレート",
-    simulateStop: "シミュレーションを停止",
     simIdle: "待機",
     simTalking: "会話中",
     simAction: "アクション",
@@ -303,9 +363,9 @@ const translations = {
 <ol>
 <li>ジェネレーターで画像を作るか、自分の絵を使います。</li>
 <li>各表情を対応するスロットにドロップします。<code>idle</code> は必須です。<code>talk_a/b/c</code> は話している間の口の画像で、<code>_blink</code> の版は話している間のまばたきに使われます。</li>
-<li>プレビューとレイヤー（差分モード）で位置合わせを確認します。</li>
+<li>スロットをクリックすると、プレビューで画像を idle と比較できます（レイヤーと差分モード）。</li>
 <li>背景が邪魔なら、マジックワンド・消しゴム・マジック消しゴムを使います。</li>
-<li>「パターンをシミュレート」で動きを確認します。</li>
+<li>シミュレーションモードで動きを確認します。</li>
 <li><code>settings.ini</code> の値を調整し、ZIP をダウンロードします。</li>
 <li>ZIP を展開し、アバターのフォルダを Flood Tuber プラグインが探す場所に置きます（プラグインの README を参照）。</li>
 </ol>`,
@@ -347,24 +407,44 @@ const translations = {
   },
   zh: {
     title: "Flood Tuber 包构建器",
-    subtitle: "将图像（PNG / GIF / APNG / WebP）拖放到插槽中，检查对齐，生成 settings.ini 并下载 ZIP 包。",
+    slotsTitle: "图片",
+    slotsHint: "只有 idle 是必需的。可将文件拖放到插槽内的任意位置。",
+    eyesOpen: "睁眼",
+    eyesClosed: "闭眼",
+    slotIdle: "待机",
+    slotTalk: "说话",
+    slotAction: "动作",
+    startHere: "从这里开始",
+    slotAdd: "添加 {file}",
+    slotCompare: "将 {file} 与 idle 比较",
+    previewTitle: "预览",
+    viewModes: "预览模式",
+    modeLayers: "图层",
+    modeDiff: "差异",
+    modeSim: "模拟",
+    viewOptions: "预览选项",
+    stateOver: "{file} 叠加在 idle 上",
+    stateDiff: "{file} 与 idle 的差异：{pct} %",
+    zoomIn: "放大 (+)",
+    zoomOut: "缩小 (−)",
+    zoomFitTip: "适应预览 (0)",
+    bgColor: "背景颜色",
+    stackEmpty: "添加 idle 后，头像会显示在这里，并在操作时始终可见。",
+    settingsTitle: "设置",
+    settingsHint: "保存在 settings.ini 中。初次使用可保留默认值。",
+    groupVoice: "语音",
+    groupBlink: "眨眼",
+    groupAction: "动作",
+    groupMotion: "运动",
+    generateZip: "下载 ZIP",
+    exportReady: "已有 {n}/{total} 张图片，可以导出。",
+    exportMissing: "请先添加 idle 才能导出。",
+    langLabel: "语言",
+    globalOpacity: "不透明度：",
     avatarName: "头像名称（文件夹）：",
     authorName: "作者：",
-    slotsTitle: "精灵插槽",
-    required: "必需",
     clickOrDrop: "点击或拖放",
-    previewTitle: "预览 / 叠加（图层）",
-    stackEmpty: "添加 idle 以查看叠加。",
-    globalOpacity: "全局不透明度：",
-    diffMode: "差异模式",
-    diffNormal: "普通模式",
-    toggleAll: "全部显示 / 隐藏",
-    settingsTitle: "settings.ini",
-    generateZip: "生成并下载 ZIP 包",
-    credits: "与表情插槽匹配的角色制作工具：",
     idleRequired: "idle 是必需的！",
-    simulate: "模拟动作模式",
-    simulateStop: "停止模拟",
     simIdle: "待机",
     simTalking: "说话",
     simAction: "动作",
@@ -407,9 +487,9 @@ const translations = {
 <ol>
 <li>用生成器制作图片，或使用自己的绘图。</li>
 <li>把每个表情拖到对应插槽。<code>idle</code> 为必需；<code>talk_a/b/c</code> 是说话时的嘴部图片，<code>_blink</code> 版本负责说话时的眨眼。</li>
-<li>用预览和图层（差异模式）检查对齐。</li>
+<li>点击插槽，在预览中将其图片与 idle 比较（图层和差异模式）。</li>
 <li>如果背景有干扰，使用魔棒、橡皮擦或魔法橡皮擦。</li>
-<li>用“模拟动作模式”测试效果。</li>
+<li>用模拟模式测试效果。</li>
 <li>调整 <code>settings.ini</code> 的值，然后下载 ZIP。</li>
 <li>解压 ZIP，把头像文件夹放到 Flood Tuber 插件查找的位置（参见插件的 README）。</li>
 </ol>`,
@@ -451,24 +531,44 @@ const translations = {
   },
   tr: {
     title: "Flood Tuber Paket Oluşturucu",
-    subtitle: "Görsellerinizi (PNG / GIF / APNG / WebP) yuvalara sürükleyip bırakın, hizalamayı kontrol edin, settings.ini oluşturun ve ZIP paketini indirin.",
+    slotsTitle: "Görseller",
+    slotsHint: "Yalnızca idle zorunludur. Dosyayı yuvanın herhangi bir yerine bırakın.",
+    eyesOpen: "Gözler açık",
+    eyesClosed: "Gözler kapalı",
+    slotIdle: "Bekleme",
+    slotTalk: "Konuşma",
+    slotAction: "Aksiyon",
+    startHere: "Buradan başlayın",
+    slotAdd: "{file} ekle",
+    slotCompare: "{file} görselini idle ile karşılaştır",
+    previewTitle: "Önizleme",
+    viewModes: "Önizleme modu",
+    modeLayers: "Katmanlar",
+    modeDiff: "Farklar",
+    modeSim: "Simülasyon",
+    viewOptions: "Önizleme seçenekleri",
+    stateOver: "idle üzerinde {file}",
+    stateDiff: "{file} ile idle farkı: %{pct}",
+    zoomIn: "Yakınlaştır (+)",
+    zoomOut: "Uzaklaştır (−)",
+    zoomFitTip: "Önizlemeye sığdır (0)",
+    bgColor: "Arka plan rengi",
+    stackEmpty: "idle ekleyin: avatarınız burada görünür ve çalışırken görünür kalır.",
+    settingsTitle: "Ayarlar",
+    settingsHint: "settings.ini dosyasına kaydedilir. Başlangıç için varsayılan değerler uygundur.",
+    groupVoice: "Ses",
+    groupBlink: "Göz kırpma",
+    groupAction: "Aksiyon",
+    groupMotion: "Hareket",
+    generateZip: "ZIP'i indir",
+    exportReady: "{total} görselden {n} tanesi hazır, dışa aktarılabilir.",
+    exportMissing: "Dışa aktarmak için idle ekleyin.",
+    langLabel: "Dil",
+    globalOpacity: "Opaklık:",
     avatarName: "Avatar adı (klasör):",
     authorName: "Yazar:",
-    slotsTitle: "Sprite yuvaları",
-    required: "zorunlu",
     clickOrDrop: "Tıklayın veya sürükleyin",
-    previewTitle: "Önizleme / Üst üste bindirme (katmanlar)",
-    stackEmpty: "Yığını görmek için idle ekleyin.",
-    globalOpacity: "Genel opaklık:",
-    diffMode: "Fark Modu",
-    diffNormal: "Normal mod",
-    toggleAll: "Tümünü göster / gizle",
-    settingsTitle: "settings.ini",
-    generateZip: "ZIP paketini oluştur ve indir",
-    credits: "Expression yuvalarıyla uyumlu karakter oluşturucular:",
     idleRequired: "idle zorunludur!",
-    simulate: "Paterni simüle et",
-    simulateStop: "Simülasyonu durdur",
     simIdle: "BEKLEME",
     simTalking: "KONUŞUYOR",
     simAction: "AKSİYON",
@@ -511,9 +611,9 @@ const translations = {
 <ol>
 <li>Görsellerinizi bir oluşturucuyla hazırlayın veya kendi çizimlerinizi kullanın.</li>
 <li>Her ifadeyi kendi yuvasına bırakın. <code>idle</code> zorunludur; <code>talk_a/b/c</code> konuşurken ağız görselleridir, <code>_blink</code> varyantları konuşurken göz kırpmayı yönetir.</li>
-<li>Önizleme ve katmanlarla (Fark Modu) hizalamayı kontrol edin.</li>
+<li>Bir yuvaya tıklayarak görselini önizlemede idle ile karşılaştırın (Katmanlar ve Farklar modları).</li>
 <li>Arka plan sorun çıkarıyorsa sihirli değneği, silgiyi veya sihirli silgiyi kullanın.</li>
-<li>"Paterni simüle et" ile davranışı test edin.</li>
+<li>Davranışı Simülasyon modunda test edin.</li>
 <li><code>settings.ini</code> değerlerini ayarlayın, ardından ZIP'i indirin.</li>
 <li>ZIP'i açın ve avatar klasörünü Flood Tuber eklentisinin aradığı yere koyun (eklentinin README dosyasına bakın).</li>
 </ol>`,
@@ -557,15 +657,17 @@ const translations = {
 
 // Language currently shown in the UI: 'en' | 'fr' | 'tr' | 'ja' | 'zh'.
 // Changed only through setLanguage(). English is the default.
+const langSelect = document.getElementById('langSelect');
 let currentLang = 'en';
 let appReady = false; // true once every section below has run (see the end of the file)
-let diffMode = false;
+let viewMode = 'layers'; // preview mode: 'layers' | 'diff' | 'sim' (see setViewMode)
+let selected = null; // slot compared with idle in the preview
 let simulating = false;
 
 /**
  * Switches the whole UI to `lang`.
- * Updates every [data-i18n] element, the settings labels, the diff/simulate
- * button labels, the tutorial content and the language buttons.
+ * Updates every [data-i18n] element, the tooltips ([data-i18n-title]) and accessible names
+ * ([data-i18n-label]), the settings labels, the slots, the preview and the tutorial content.
  * @param {'en'|'fr'|'tr'|'ja'|'zh'} lang
  */
 function setLanguage(lang) {
@@ -573,6 +675,12 @@ function setLanguage(lang) {
   document.querySelectorAll('[data-i18n]').forEach(el => {
     const key = el.dataset.i18n;
     if (translations[lang][key]) el.textContent = translations[lang][key];
+  });
+  document.querySelectorAll('[data-i18n-title]').forEach(el => {
+    el.title = translations[lang][el.dataset.i18nTitle];
+  });
+  document.querySelectorAll('[data-i18n-label]').forEach(el => {
+    el.setAttribute('aria-label', translations[lang][el.dataset.i18nLabel]);
   });
   // Update settings labels
   const labelMap = {
@@ -603,31 +711,42 @@ function setLanguage(lang) {
       }
     }
   });
-  updateDiffLabel();
-  updateSimLabel();
   renderTuto();
-  if (appReady) refreshWarnings();
-  document.querySelectorAll('.lang-btn').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.lang === lang);
-  });
+  if (appReady) {
+    refreshWarnings();
+    refreshSlots();
+    updateViewState();
+  }
+  langSelect.value = lang;
   document.documentElement.lang = lang === 'zh' ? 'zh-CN' : lang;
 }
 
-// The diff button's label depends on the current state and language
-function updateDiffLabel() {
-  const btn = document.getElementById('diffMode');
-  const label = btn.querySelector('span');
-  const t = translations[currentLang];
-  label.textContent = diffMode ? t.diffNormal : t.diffMode;
-  btn.setAttribute('aria-pressed', String(diffMode));
+// The choice is remembered in this browser only. Storage can be blocked: the page works without it.
+const LANG_KEY = 'floodBuilderLang';
+
+/** First language: the last one chosen here, else the browser's, else English. */
+function firstLanguage() {
+  let saved = null;
+  try {
+    saved = localStorage.getItem(LANG_KEY);
+  } catch (err) { /* storage blocked */ }
+  const wanted = [saved, ...(navigator.languages || [navigator.language])];
+  for (const w of wanted) {
+    const code = String(w || '').slice(0, 2).toLowerCase();
+    if (Object.keys(translations).includes(code)) return code;
+  }
+  return 'en';
 }
 
-document.querySelectorAll('.lang-btn').forEach(btn => {
-  btn.addEventListener('click', () => setLanguage(btn.dataset.lang));
+langSelect.addEventListener('change', () => {
+  setLanguage(langSelect.value);
+  try {
+    localStorage.setItem(LANG_KEY, langSelect.value);
+  } catch (err) { /* storage blocked */ }
 });
 
 // Apply initial language
-setLanguage(currentLang);
+setLanguage(firstLanguage());
 
 // ---------- Application state ----------
 // Keyed by slot base name, e.g. "idle". See the data model at the top of the file.
@@ -786,7 +905,6 @@ function reencodeAsPng(file) {
 const slotElements = document.querySelectorAll('.slot');
 const stack = document.getElementById('stack');
 const stackEmpty = document.getElementById('stackEmpty');
-const layerControls = document.getElementById('layerControls');
 const statusEl = document.getElementById('status');
 
 // Shows a status message; tone = '' | 'busy' | 'ok' | 'bad' (colours defined in style.css)
@@ -808,7 +926,8 @@ slotElements.forEach(slot => {
   wandBtn.type = 'button';
   wandBtn.className = 'wand';
   wandBtn.hidden = true;
-  wandBtn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72"></path><path d="m14 7 3 3"></path><path d="M5 6v4"></path><path d="M19 14v4"></path><path d="M10 2v2"></path><path d="M7 8H3"></path><path d="M21 16h-4"></path><path d="M11 3H9"></path></svg><span class="sr" data-i18n="wandBtn">Baguette magique</span>`;
+  wandBtn.dataset.i18nTitle = 'wandBtn';
+  wandBtn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72"></path><path d="m14 7 3 3"></path><path d="M5 6v4"></path><path d="M19 14v4"></path><path d="M10 2v2"></path><path d="M7 8H3"></path><path d="M21 16h-4"></path><path d="M11 3H9"></path></svg><span class="sr" data-i18n="wandBtn"></span>`;
   wandBtn.addEventListener('click', e => {
     e.stopPropagation(); // don't open the slot's file picker
     openWand(name);
@@ -821,6 +940,7 @@ slotElements.forEach(slot => {
   removeBtn.type = 'button';
   removeBtn.className = 'wand remove';
   removeBtn.hidden = true;
+  removeBtn.dataset.i18nTitle = 'removeBtn';
   removeBtn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg><span class="sr" data-i18n="removeBtn">Remove this sprite</span>`;
   removeBtn.addEventListener('click', e => {
     e.stopPropagation(); // don't open the slot's file picker
@@ -838,19 +958,13 @@ slotElements.forEach(slot => {
   slot.appendChild(note);
   slots[name].note = note;
 
-  // Click anywhere on the slot opens the file dialog
-  slot.addEventListener('click', (e) => {
-    if (e.target.tagName !== 'INPUT') {
-      input.click();
-    }
-  });
-
-  // Keyboard: Enter / Space open the file dialog
-  slot.addEventListener('keydown', (e) => {
-    if (e.target === slot && (e.key === 'Enter' || e.key === ' ')) {
-      e.preventDefault();
-      input.click();
-    }
+  // An empty slot opens the file dialog. A filled one is compared with idle in the preview:
+  // its file is replaced by dropping another one, or by removing it first.
+  // The dropzone is a <button>: Enter and Space send a click too.
+  slot.addEventListener('click', e => {
+    if (e.target === input) return;
+    if (files[name]) selectSlot(name);
+    else input.click();
   });
 
   // The whole slot accepts the drop, header and margins included
@@ -927,9 +1041,9 @@ async function loadFile(name, file) {
     images[name] = { img, url };
     dirty = true;
     const { dropzone, slot } = slots[name];
-    dropzone.innerHTML = `<img src="${url}" alt="${outName(name)}">`;
+    dropzone.innerHTML = `<img src="${url}" alt="">`;
+    selected = name; // show what has just been added or edited
     slot.classList.add('filled');
-    slot.querySelector('.slot-name').textContent = outName(name);
     slots[name].wandBtn.hidden = !canEdit(name);
     slots[name].note.hidden = canEdit(name);
     slots[name].removeBtn.hidden = false;
@@ -957,9 +1071,9 @@ function clearSlot(name) {
   delete formats[name];
   delete originals[name];
   const { dropzone, slot, input, wandBtn, removeBtn, note } = slots[name];
-  dropzone.innerHTML = `<span class="hint" data-i18n="clickOrDrop">${translations[currentLang].clickOrDrop}</span>`;
+  dropzone.innerHTML = '<span class="hint"></span>'; // text set by refreshSlots()
   slot.classList.remove('filled');
-  slot.querySelector('.slot-name').textContent = name;
+  if (selected === name) selected = null;
   note.hidden = true;
   wandBtn.hidden = true;
   removeBtn.hidden = true;
@@ -981,7 +1095,10 @@ function updateExtraSlots() {
     slots[n].slot.hidden = is13() || !extraToggle.checked;
   });
 }
-extraToggle.addEventListener('change', updateExtraSlots);
+extraToggle.addEventListener('change', () => {
+  updateExtraSlots();
+  refreshSlots();
+});
 updateExtraSlots();
 
 /**
@@ -994,13 +1111,39 @@ function applyTarget() {
     el.hidden = is13();
   });
   updateExtraSlots();
-  SLOT_ORDER.forEach(n => {
-    if (files[n]) slots[n].slot.querySelector('.slot-name').textContent = outName(n);
-  });
   updatePreview();
   refreshWarnings();
 }
 targetSelect.addEventListener('change', applyTarget);
+
+/**
+ * Refreshes everything in the slots that depends on the files, the selection, the language
+ * or the target version, then the export line and its button.
+ */
+function refreshSlots() {
+  const t = translations[currentLang];
+  const first = !SLOT_ORDER.some(n => files[n]); // nothing loaded yet: point at idle
+  SLOT_ORDER.forEach(n => {
+    const { slot, dropzone } = slots[n];
+    const on = !!files[n];
+    const file = on ? outName(n) : n;
+    slot.querySelector('.slot-name').textContent = file;
+    slot.classList.toggle('selected', on && n === selected);
+    slot.classList.toggle('start', first && n === 'idle');
+    const label = fmt(on ? t.slotCompare : t.slotAdd, { file });
+    dropzone.setAttribute('aria-label', label);
+    if (on) dropzone.setAttribute('aria-pressed', String(n === selected));
+    else dropzone.removeAttribute('aria-pressed');
+    const hint = dropzone.querySelector('.hint');
+    if (hint) hint.textContent = first && n === 'idle' ? t.startHere : t.clickOrDrop;
+  });
+  const visible = activeSlots().filter(n => !slots[n].slot.hidden);
+  const ready = !!files.idle;
+  document.getElementById('exportState').textContent = ready
+    ? fmt(t.exportReady, { n: visible.filter(n => files[n]).length, total: visible.length })
+    : t.exportMissing;
+  document.getElementById('generateZip').disabled = !ready;
+}
 
 // ---------- Warnings ----------
 // Limits of the plugin's animation decoder. Every frame becomes a full-size RGBA texture.
@@ -1158,67 +1301,107 @@ document.getElementById('previewBgReset').addEventListener('click', () => {
 });
 
 /**
- * Rebuilds the preview stack and the per-layer checkboxes from `images`.
- * Layers are stacked in SLOT_ORDER (idle at the bottom), limited to the slots of the
- * target version. The first
- * loaded layer sets the size of the stack. Must be called after any change to `images`.
+ * Rebuilds the preview stack from `images`: one <img> per loaded slot of the target version,
+ * in SLOT_ORDER. applyView() then chooses which ones are shown. idle sets the size of the
+ * stack (or the first image loaded while idle is missing). Must be called after any change
+ * to `images`.
  */
 function updatePreview() {
   stack.innerHTML = '';
-  layerControls.innerHTML = '';
-
-  let firstName = null;
-  let z = 1;
-  activeSlots().forEach(name => {
-    if (!images[name]) return;
-    const { url } = images[name];
-    if (firstName === null) firstName = name;
-
+  const names = activeSlots().filter(n => images[n]);
+  names.forEach(name => {
     const layerImg = document.createElement('img');
-    layerImg.src = url;
+    layerImg.src = images[name].url;
     layerImg.alt = outName(name);
-    layerImg.style.zIndex = z++;
     layerImg.dataset.name = name;
-    layerImg.style.opacity = document.getElementById('globalOpacity').value / 100;
     stack.appendChild(layerImg);
-
-    const label = document.createElement('label');
-    label.innerHTML = `<input type="checkbox" checked data-name="${name}"> ${outName(name)}`;
-    label.querySelector('input').addEventListener('change', e => {
-      layerImg.style.display = e.target.checked ? 'block' : 'none';
-      renderDiff();
-    });
-    layerControls.appendChild(label);
   });
+  stackEmpty.hidden = names.length > 0;
 
-  stackEmpty.hidden = stack.children.length > 0;
-
-  // Size the stack from the first (base) layer, then fit or zoom it to the viewer
-  if (firstName) {
-    const { img } = images[firstName];
-    preview.nw = img.naturalWidth;
-    preview.nh = img.naturalHeight;
-  } else {
-    preview.nw = 0;
-    preview.nh = 0;
-  }
+  preview.nw = names.length ? images[names[0]].img.naturalWidth : 0;
+  preview.nh = names.length ? images[names[0]].img.naturalHeight : 0;
   applyPreviewZoom();
-  renderDiff();
+  if (!images.idle && viewMode !== 'layers') setViewMode('layers'); // the other modes need idle
+  else applyView();
 }
 
-document.getElementById('globalOpacity').addEventListener('input', e => {
-  document.querySelectorAll('#stack img').forEach(img => {
-    img.style.opacity = e.target.value / 100;
+// The slot shown over idle: the selected one, or null when it is idle or is not in this version
+function comparedSlot() {
+  return selected && selected !== 'idle' && images[selected] && activeSlots().includes(selected)
+    ? selected : null;
+}
+
+/** Shows the images for the current mode and selection. During a simulation, simTick() does it. */
+function applyView() {
+  const over = comparedSlot();
+  const opacity = document.getElementById('globalOpacity').value / 100;
+  // Without idle and without a selection, the first image is shown
+  const base = images.idle ? 'idle' : over ? null : activeSlots().find(n => images[n]);
+  if (!simulating) {
+    stack.querySelectorAll('img').forEach(img => {
+      const n = img.dataset.name;
+      img.style.display = n === base || n === over ? 'block' : 'none';
+      img.style.opacity = n === over && base ? opacity : 1;
+    });
+  }
+  document.querySelectorAll('.view-mode').forEach(b => {
+    b.setAttribute('aria-pressed', String(b.dataset.mode === viewMode));
+    b.disabled = !images.idle;
   });
+  document.getElementById('globalOpacity').disabled = viewMode !== 'layers' || !over;
+  refreshSlots();
+  renderDiff(); // also refreshes the state line
+}
+
+/** @param {'layers'|'diff'|'sim'} mode */
+function setViewMode(mode) {
+  if (simulating && mode !== 'sim') stopSimulation();
+  viewMode = mode;
+  if (mode === 'sim' && !simulating) startSimulation();
+  applyView();
+}
+
+// Click on a filled slot. A simulation shows every image in turn: leave it to compare one.
+function selectSlot(name) {
+  selected = name;
+  if (viewMode === 'sim') setViewMode('layers');
+  else applyView();
+}
+
+document.querySelectorAll('.view-mode').forEach(b => {
+  b.addEventListener('click', () => setViewMode(b.dataset.mode));
+});
+document.getElementById('globalOpacity').addEventListener('input', applyView);
+
+// Small screens: opacity, zoom and background are folded behind this button
+const optionsBtn = document.getElementById('viewOptions');
+optionsBtn.addEventListener('click', () => {
+  const open = document.getElementById('previewTools').classList.toggle('open');
+  optionsBtn.setAttribute('aria-expanded', String(open));
 });
 
+// Text above the preview: what is on screen
+let diffPercent = 0;
+const viewState = document.getElementById('viewState');
+function updateViewState() {
+  const t = translations[currentLang];
+  const over = comparedSlot();
+  let text = '';
+  if (simulating) text = simStateText();
+  else if (over && images.idle) {
+    text = fmt(viewMode === 'diff' ? t.stateDiff : t.stateOver, { file: over, pct: diffPercent.toFixed(1) });
+  } else {
+    const shown = over || activeSlots().find(n => images[n]);
+    if (shown) text = shown;
+  }
+  if (viewState.textContent !== text) viewState.textContent = text;
+}
+
 // ---------- Difference view ----------
-// The reference is always the idle image, even when its checkbox is off. The other visible layers
-// are composited in stacking order (as in the preview). Each pixel where that composite
-// differs from idle is painted in a strong colour; the unchanged idle is shown faintly.
+// The selected image is compared with idle, on its own: the plugin shows one image at a time.
+// Each pixel that differs is painted in a strong colour; the unchanged idle is shown faintly.
 const DIFF_TOLERANCE = 40;          // largest channel difference (0-255) still counted as equal
 const DIFF_COLOR = [255, 40, 140];  // colour of the differing pixels
-const diffStat = document.getElementById('diffStat');
 
 // Pixels of `img` drawn into a W x H box the way object-fit: contain does in the preview
 function layerPixels(img, W, H) {
@@ -1236,39 +1419,27 @@ function layerPixels(img, W, H) {
 // Rebuilds the difference canvas over the stack (no-op when the mode is off)
 function renderDiff() {
   stack.querySelectorAll('canvas.diff-canvas').forEach(c => c.remove());
-  stack.classList.toggle('diff-on', diffMode);
-  diffStat.textContent = '';
-  if (!diffMode || !images.idle) return;
+  const on = viewMode === 'diff' && !!images.idle;
+  stack.classList.toggle('diff-on', on);
+  diffPercent = 0;
+  if (!on) {
+    updateViewState();
+    return;
+  }
 
   const ref = images.idle.img;
   const W = ref.naturalWidth;
   const H = ref.naturalHeight;
   const idle = layerPixels(ref, W, H);
-
-  // Composite the visible layers bottom to top ("over", straight colour, alpha 0..1)
-  const comp = new Float32Array(W * H * 4);
-  stack.querySelectorAll('img').forEach(img => {
-    const box = document.querySelector(`#layerControls input[data-name="${img.dataset.name}"]`);
-    if (box && !box.checked) return;
-    const px = layerPixels(img, W, H);
-    for (let i = 0; i < px.length; i += 4) {
-      const sa = px[i + 3] / 255;
-      if (sa === 0) continue;
-      const da = comp[i + 3];
-      const oa = sa + da * (1 - sa);
-      for (let k = 0; k < 3; k++) {
-        comp[i + k] = (px[i + k] * sa + comp[i + k] * da * (1 - sa)) / oa;
-      }
-      comp[i + 3] = oa;
-    }
-  });
+  const over = comparedSlot();
+  const comp = over ? layerPixels(images[over].img, W, H) : idle;
 
   const out = new ImageData(W, H);
   const o = out.data;
   let diff = 0;
   for (let i = 0; i < o.length; i += 4) {
     const ia = idle[i + 3];      // reference alpha, 0..255
-    const ca = comp[i + 3] * 255; // composite alpha, 0..255
+    const ca = comp[i + 3];      // compared alpha, 0..255
     if (ia < 8 && ca < 8) continue; // empty on both sides: stays transparent
 
     let d;
@@ -1303,24 +1474,9 @@ function renderDiff() {
   c.getContext('2d').putImageData(out, 0, 0);
   stack.appendChild(c);
 
-  diffStat.textContent = `Δ ${(100 * diff / (W * H)).toFixed(1)} %`;
-  diffStat.title = 'Share of pixels that differ from idle';
+  diffPercent = 100 * diff / (W * H);
+  updateViewState();
 }
-
-document.getElementById('diffMode').addEventListener('click', () => {
-  diffMode = !diffMode;
-  updateDiffLabel();
-  renderDiff();
-});
-
-document.getElementById('toggleAll').addEventListener('click', () => {
-  const checks = layerControls.querySelectorAll('input[type="checkbox"]');
-  const allChecked = Array.from(checks).every(c => c.checked);
-  checks.forEach(c => {
-    c.checked = !allChecked;
-    c.dispatchEvent(new Event('change'));
-  });
-});
 
 // ---------- Avatar name ----------
 /**
@@ -1457,7 +1613,7 @@ document.getElementById('generateZip').addEventListener('click', async () => {
   }
 
   // interval_min must not exceed interval_max
-  for (const [section, prefix] of [['[Blink]', 'blink'], ['[Action]', 'action']]) {
+  for (const [section, prefix] of [[t.groupBlink, 'blink'], [t.groupAction, 'action']]) {
     const min = Number(normalizeSetting(`${prefix}_interval_min`));
     const max = Number(normalizeSetting(`${prefix}_interval_max`));
     if (min > max) {
@@ -1503,7 +1659,7 @@ document.getElementById('generateZip').addEventListener('click', async () => {
     setStatus('Error: ' + err.message, 'bad');
   } finally {
     loader.hidden = true;
-    btn.disabled = false;
+    btn.disabled = !files.idle;
   }
 });
 
@@ -1698,29 +1854,20 @@ function simTick(dt, p) {
   const layer = pickLayer();
   stack.querySelectorAll('img').forEach(img => {
     img.style.display = img.dataset.name === layer ? 'block' : 'none';
+    img.style.opacity = 1;
   });
   const h = stack.offsetHeight;
   stack.style.transform = `translate(${offX * h}px, ${offY * h}px) scaleX(${p.mirror ? -1 : 1})`;
 
-  document.getElementById('simState').textContent = simStateText();
-}
-
-function updateSimLabel() {
-  const btn = document.getElementById('simulate');
-  const t = translations[currentLang];
-  btn.querySelector('span').textContent = simulating ? t.simulateStop : t.simulate;
-  btn.setAttribute('aria-pressed', String(simulating));
+  updateViewState();
 }
 
 /**
- * Starts the "Simulate pattern" loop (requestAnimationFrame). Requires the idle image.
+ * Starts the simulation loop (requestAnimationFrame). Requires the idle image.
  * Resets the simulation state, then calls simTick() once per frame.
  */
 function startSimulation() {
-  if (!files.idle) {
-    setStatus(translations[currentLang].idleRequired, 'bad');
-    return;
-  }
+  if (!images.idle) return;
   const p = simParams();
   Object.assign(sim, {
     state: 'IDLE',
@@ -1740,8 +1887,7 @@ function startSimulation() {
   });
 
   simulating = true;
-  updateSimLabel();
-  document.getElementById('simState').hidden = false;
+  viewState.setAttribute('aria-live', 'off'); // changes too often to be read out
   sim.last = performance.now();
 
   const loop = now => {
@@ -1753,26 +1899,15 @@ function startSimulation() {
   sim.rafId = requestAnimationFrame(loop);
 }
 
+/** Stops the loop. The caller then refreshes the preview with applyView(). */
 function stopSimulation() {
   simulating = false;
   cancelAnimationFrame(sim.rafId);
   sim.rafId = null;
 
-  // Restore display according to the checkboxes
   stack.style.transform = '';
-  document.querySelectorAll('#layerControls input[type="checkbox"]').forEach(c => {
-    const layer = stack.querySelector(`img[data-name="${c.dataset.name}"]`);
-    if (layer) layer.style.display = c.checked ? 'block' : 'none';
-  });
-
-  document.getElementById('simState').hidden = true;
-  updateSimLabel();
+  viewState.setAttribute('aria-live', 'polite');
 }
-
-document.getElementById('simulate').addEventListener('click', () => {
-  if (simulating) stopSimulation();
-  else startSimulation();
-});
 
 // ---------- Magic wand: background removal ----------
 // Flood fill from the clicked point (or all areas of the same colour),

@@ -8,16 +8,15 @@ Everything runs in the browser. No images or data are sent to a server.
 
 - Drop sprites into named slots (drag and drop or click): `idle` (required), `blink`, `action`, `talk_a` to `talk_c`, and their `talk_*_blink` variants
 - Optional extra talk images `talk_d`, `talk_e`, `talk_f` (and their `_blink` variants), shown by the "Extra talk images" option
-- Stacked layer preview with:
-  - a global opacity slider
-  - a difference view that highlights the pixels that differ from `idle`
-  - show/hide toggles for each layer
-- "Simulate pattern" to preview talking, blinking, actions and motion
+- Preview always visible next to the slots, with three modes:
+  - Layers: the image of the selected slot over `idle`, with an opacity slider
+  - Differences: the pixels of the selected image that differ from `idle`
+  - Simulation: talking, blinking, actions and motion
 - Image editor for still images: magic wand, eraser and magic eraser to remove a background, and a difference eraser to bring an image back to a model
 - Choice of the target plugin version: Flood Tuber 1.3.0 or 1.4.0
 - Settings form for every key of `settings.ini`, with the plugin's ranges
 - ZIP export containing an `<avatar name>/` folder with the images and `settings.ini`
-- Interface in English by default, with switching to French, Turkish, Japanese and Chinese
+- Interface in English, French, Turkish, Japanese and Chinese. The browser's language is used first; another choice is remembered in the browser
 
 ## Target plugin version
 
@@ -119,7 +118,7 @@ The avatar name is the folder name. The Builder applies the same rule as the plu
 1. Open `index.html` in a recent browser.
 2. Enter the avatar name.
 3. Drop at least the `idle` image. All other slots are optional.
-4. Check the alignment in the preview.
+4. Click a filled slot to compare it with `idle` in the preview. To replace its image, drop another file on it.
 5. Fill in the settings.
 6. Click the download button to get the ZIP.
 
@@ -165,7 +164,7 @@ No build step, package manager or framework is required.
 ### Adding a language
 
 1. Copy the `en` block in `translations` (in `app.js`) and translate every key.
-2. Add a `<button data-lang="xx" class="lang-btn">` in the `.lang-switcher` of `index.html`.
+2. Add an `<option value="xx">` in `#langSelect` in `index.html`.
 
 ### Changing the file names or settings
 
