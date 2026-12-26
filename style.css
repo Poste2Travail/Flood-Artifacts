@@ -772,6 +772,17 @@ select:focus {
   gap: 12px;
 }
 
+/* The dialog scrolls when the window is short: its buttons stay visible at the bottom */
+.wand-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 3; /* above the brush circle */
+  margin: 0 -16px -16px; /* cancels the .wand-box padding */
+  padding: 12px 16px;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+
 .wand-tools {
   display: flex;
   flex-wrap: wrap;
