@@ -853,12 +853,15 @@ slotElements.forEach(slot => {
     }
   });
 
-  dropzone.addEventListener('dragover', e => {
+  // The whole slot accepts the drop, header and margins included
+  slot.addEventListener('dragover', e => {
     e.preventDefault();
     dropzone.classList.add('dragover');
   });
-  dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
-  dropzone.addEventListener('drop', e => {
+  slot.addEventListener('dragleave', e => {
+    if (!slot.contains(e.relatedTarget)) dropzone.classList.remove('dragover');
+  });
+  slot.addEventListener('drop', e => {
     e.preventDefault();
     dropzone.classList.remove('dragover');
     // No MIME filter: .apng often has an empty type. loadFile() checks the content.
@@ -869,6 +872,18 @@ slotElements.forEach(slot => {
   input.addEventListener('change', () => {
     if (input.files[0]) loadFile(name, input.files[0]);
   });
+});
+
+// A file dropped next to a slot is ignored. Without this, the browser opens the file in
+// place of the page and the work in progress is lost.
+const hasFiles = e => !!e.dataTransfer && Array.from(e.dataTransfer.types).includes('Files');
+window.addEventListener('dragover', e => {
+  if (e.defaultPrevented || !hasFiles(e)) return; // already accepted by a slot
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'none';
+});
+window.addEventListener('drop', e => {
+  if (hasFiles(e)) e.preventDefault();
 });
 
 /**
@@ -2321,6 +2336,19 @@ function paintAt(x, y) {
   }
 }
 
+// Paints from the last point of the stroke to (x, y). A fast move sends points that are far
+// apart: the brush is stamped every quarter of its radius so the line has no holes.
+function paintTo(x, y) {
+  const { x: x0, y: y0 } = wand.stroke;
+  const step = Math.max(1, Number(wandSize.value) / 4);
+  const n = Math.max(1, Math.ceil(Math.hypot(x - x0, y - y0) / step));
+  for (let i = 1; i <= n; i++) {
+    paintAt(Math.round(x0 + (x - x0) * i / n), Math.round(y0 + (y - y0) * i / n));
+  }
+  wand.stroke.x = x;
+  wand.stroke.y = y;
+}
+
 let wandRenderQueued = false;
 function scheduleWandRender() {
   if (wandRenderQueued) return;
@@ -2530,7 +2558,10 @@ wandCanvas.addEventListener('pointerdown', e => {
   }
   // Eraser: a brush stroke starts here
   pushHistory();
-  wand.stroke = { seed: Math.min(wand.h - 1, Math.max(0, p.y)) * wand.w + Math.min(wand.w - 1, Math.max(0, p.x)) };
+  wand.stroke = {
+    seed: Math.min(wand.h - 1, Math.max(0, p.y)) * wand.w + Math.min(wand.w - 1, Math.max(0, p.x)),
+    x: p.x, y: p.y // last painted point, see paintTo
+  };
   wandCanvas.setPointerCapture(e.pointerId);
   paintAt(p.x, p.y);
   renderWand();
@@ -2539,7 +2570,7 @@ wandCanvas.addEventListener('pointerdown', e => {
 wandCanvas.addEventListener('pointermove', e => {
   if (!wand.stroke) return;
   const p = canvasPoint(e);
-  paintAt(p.x, p.y);
+  paintTo(p.x, p.y);
   scheduleWandRender();
 });
 
