@@ -21,7 +21,7 @@ Everything runs in the browser. No images or data are sent to a server.
 
 ## Target plugin version
 
-The "Flood Tuber version" list sets what the package contains. Flood Tuber 1.4.0 is selected by default. 1.3.0 remains available for the previous plugin, which only opens `.png` names.
+The "Flood Tuber version" list sets what the package contains. Flood Tuber 1.3.0, which only opens `.png` names, is selected by default. 1.4.0 is available in the list.
 
 | | 1.3.0 | 1.4.0 |
 | --- | --- | --- |
@@ -131,16 +131,17 @@ The avatar name is the folder name. The Builder applies the same rule as the plu
 | `app.js` | Logic: file loading, preview, translations, `settings.ini` and ZIP generation |
 | `style.css` | Layout and theme |
 | `assets/logo.png` | Logo shown in the header |
+| `vendor/` | JSZip library and its license |
 | `LICENSE` | MIT license |
 
 ## Deploying on GitHub Pages
 
-1. Push `index.html`, `style.css`, `app.js` and the `assets/` folder to the repository root.
+1. Push `index.html`, `style.css`, `app.js` and the `assets/` and `vendor/` folders to the repository root.
 2. In *Settings → Pages*, choose *Deploy from a branch*, then the `main` branch and the `/ (root)` folder.
 
 ## Dependencies
 
-- [JSZip](https://stuk.github.io/jszip/) 3.10.1, loaded from jsDelivr. ZIP generation does not work offline unless the library is vendored into the repository.
+- [JSZip](https://stuk.github.io/jszip/) 3.10.1, included in `vendor/`. ZIP generation works offline.
 - Inter and Orbitron fonts, loaded from Google Fonts.
 
 No build step, package manager or framework is required.
