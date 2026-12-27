@@ -21,17 +21,18 @@ Everything runs in the browser. No images or data are sent to a server.
 
 ## Target plugin version
 
-The "Flood Tuber version" list sets what the package contains. Flood Tuber 1.3.0, which only opens `.png` names, is selected by default. 1.4.0 is available in the list.
+The "Flood Tuber version" list sets what the package contains. Flood Tuber 1.3.0 is selected by default. 1.4.0 is available in the list.
 
 | | 1.3.0 | 1.4.0 |
 | --- | --- | --- |
-| Image files | `.png` only | `.png`, `.apng`, `.gif`, `.webp` |
+| Image files | real format kept | real format kept |
+| Files the plugin finds by itself | `.png` | `.png`, `.apng`, `.gif`, `.webp` |
 | Talk images | A to C | A to F |
 | `settings.ini` | without `talking_speed`, `mouth_mode`, `mouth_range`, `reference_height` | every key |
 
 With 1.3.0 selected:
 
-- a GIF or WebP is exported as a still `.png` (first frame of an animation), and the Builder warns about it;
+- a GIF, WebP or APNG is exported unchanged, with its own extension. The plugin only looks for `.png` names in an avatar folder: choose the other files by hand in the source properties. `idle` must be a `.png`, or the plugin does not find the folder. The Builder says so under the slots;
 - the D, E, F slots and the 1.4.0 settings are hidden. Images already dropped in D, E, F are kept but not exported.
 
 The sections below describe the 1.4.0 package.

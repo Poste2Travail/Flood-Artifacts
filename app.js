@@ -26,8 +26,8 @@
  * The base names (SLOT_ORDER), the extensions and the settings.ini keys are a contract
  * with Flood Tuber. Change them only together.
  *
- * Target version (#targetVersion): the package is built for Flood Tuber 1.3.0 (PNG files
- * only, talk images A to C, fewer settings) or 1.4.0 (everything). Elements that only exist
+ * Target version (#targetVersion): the package is built for Flood Tuber 1.3.0 (talk
+ * images A to C, fewer settings) or 1.4.0 (everything). Images keep their format in both. Elements that only exist
  * in 1.4.0 carry data-since="1.4.0" in index.html; is13() is the test used in this file.
  *
  * To add a language: copy the `en` block below, translate every key, then add a
@@ -160,7 +160,8 @@ const translations = {
     mouth_mode: "Mouth Mode",
     mouth_range: "Volume Range (dB)",
     targetVersion: "Flood Tuber version:",
-    v13Still: "{files}: Flood Tuber 1.3.0 only reads PNG files. Exported as PNG; an animation keeps only its first frame.",
+    v13Named: "{files}: kept as they are. Flood Tuber 1.3.0 only finds .png names by itself: choose these files by hand in the source properties.",
+    v13Idle: "idle: Flood Tuber 1.3.0 does not find an avatar folder without idle.png. Use a PNG image for idle.",
     v13Skipped: "{files}: not exported. Flood Tuber 1.3.0 only uses talk images A to C.",
     animNoEdit: "GIF or animated image: editing is not available here. Use a third-party tool such as ezgif.com.",
     toolDiff: "Difference eraser",
@@ -308,7 +309,8 @@ const translations = {
     mouth_mode: "Mode de la bouche",
     mouth_range: "Plage de volume (dB)",
     targetVersion: "Version de Flood Tuber :",
-    v13Still: "{files} : Flood Tuber 1.3.0 ne lit que des fichiers PNG. Export en PNG ; une animation ne garde que sa première image.",
+    v13Named: "{files} : gardés tels quels. Flood Tuber 1.3.0 ne trouve seul que les noms en .png : choisissez ces fichiers à la main dans les propriétés de la source.",
+    v13Idle: "idle : Flood Tuber 1.3.0 ne trouve pas un dossier d’avatar sans idle.png. Utilisez une image PNG pour idle.",
     v13Skipped: "{files} : non exporté. Flood Tuber 1.3.0 n’utilise que les images de parole A à C.",
     animNoEdit: "GIF ou image animée : la retouche n’est pas disponible ici. Utilisez un outil tiers comme ezgif.com.",
     toolDiff: "Gomme de différences",
@@ -455,7 +457,8 @@ const translations = {
     mouth_mode: "口のモード",
     mouth_range: "音量の範囲 (dB)",
     targetVersion: "Flood Tuber のバージョン:",
-    v13Still: "{files}：Flood Tuber 1.3.0 は PNG ファイルしか読み込みません。PNG として書き出します。アニメーションは最初のフレームだけが残ります。",
+    v13Named: "{files}：そのままの形式で書き出します。Flood Tuber 1.3.0 が自動で見つけるのは .png という名前だけです。これらのファイルはソースのプロパティで手動で選択してください。",
+    v13Idle: "idle：Flood Tuber 1.3.0 は idle.png がないとアバターのフォルダーを見つけられません。idle には PNG 画像を使ってください。",
     v13Skipped: "{files}：書き出されません。Flood Tuber 1.3.0 が使う会話画像は A〜C のみです。",
     animNoEdit: "GIF またはアニメーション画像：ここでは編集できません。ezgif.com などの外部ツールを使ってください。",
     toolDiff: "差分消しゴム",
@@ -602,7 +605,8 @@ const translations = {
     mouth_mode: "嘴部模式",
     mouth_range: "音量范围 (dB)",
     targetVersion: "Flood Tuber 版本：",
-    v13Still: "{files}：Flood Tuber 1.3.0 只读取 PNG 文件。将导出为 PNG；动画只保留第一帧。",
+    v13Named: "{files}：保持原格式。Flood Tuber 1.3.0 只会自动查找 .png 文件名：请在来源属性中手动选择这些文件。",
+    v13Idle: "idle：如果没有 idle.png，Flood Tuber 1.3.0 将找不到头像文件夹。请为 idle 使用 PNG 图片。",
     v13Skipped: "{files}：不会导出。Flood Tuber 1.3.0 只使用说话图片 A 到 C。",
     animNoEdit: "GIF 或动画图像：此处无法编辑。请使用 ezgif.com 等第三方工具。",
     toolDiff: "差异橡皮擦",
@@ -749,7 +753,8 @@ const translations = {
     mouth_mode: "Ağız Modu",
     mouth_range: "Ses Aralığı (dB)",
     targetVersion: "Flood Tuber sürümü:",
-    v13Still: "{files}: Flood Tuber 1.3.0 yalnızca PNG dosyalarını okur. PNG olarak dışa aktarılır; animasyonun yalnızca ilk karesi kalır.",
+    v13Named: "{files}: olduğu gibi korunur. Flood Tuber 1.3.0 yalnızca .png adlarını kendiliğinden bulur: bu dosyaları kaynak özelliklerinde elle seçin.",
+    v13Idle: "idle: Flood Tuber 1.3.0, idle.png olmadan avatar klasörünü bulamaz. idle için PNG görseli kullanın.",
     v13Skipped: "{files}: dışa aktarılmadı. Flood Tuber 1.3.0 yalnızca A–C konuşma görsellerini kullanır.",
     animNoEdit: "GIF veya animasyonlu görsel: düzenleme burada kullanılamaz. ezgif.com gibi üçüncü taraf bir araç kullanın.",
     toolDiff: "Fark silgisi",
@@ -886,19 +891,19 @@ function fmt(text, values) {
 }
 
 // ---------- Target plugin version ----------
-// Flood Tuber 1.3.0 only reads .png files, uses talk images A to C and ignores the
-// settings added in 1.4.0. The choice changes file names, visible slots, visible settings,
-// the simulation and the content of the ZIP.
+// Flood Tuber 1.3.0 uses talk images A to C and ignores the settings added in 1.4.0. The
+// choice changes the visible slots, the visible settings, the simulation and the content of
+// the ZIP. It never changes an image or its extension.
 const targetSelect = document.getElementById('targetVersion');
 const is13 = () => targetSelect.value === '1.3.0';
 // Talk images and slots that exist in the chosen version
 const activeTalk = () => (is13() ? TALK.slice(0, 3) : TALK);
 const activeSlots = () => (is13() ? SLOT_ORDER.filter(n => !EXTRA_SLOTS.includes(n)) : SLOT_ORDER);
 
-// File name written into the ZIP: imposed base name + extension of the real format
-// (always .png for Flood Tuber 1.3.0)
+// File name written into the ZIP: imposed base name + extension of the real format, for
+// every target version. Flood Tuber 1.3.0 names everything .png in its own exports: a GIF
+// named .png is broken, so do not do the same here.
 function outName(name) {
-  if (is13()) return `${name}.png`;
   return `${name}.${formats[name] ? formats[name].ext : 'png'}`;
 }
 
@@ -1310,10 +1315,11 @@ function refreshWarnings() {
   const missing = talk.slice(0, Math.max(0, last)).filter(n => !files[n]);
   if (missing.length) msgs.push(fmt(t.talkGap, { missing: missing.join(', '), last: talk[last] }));
 
-  // Flood Tuber 1.3.0: what the export changes or leaves out
+  // Flood Tuber 1.3.0: what it does not load by itself, and what the export leaves out
   if (is13()) {
-    const still = activeSlots().filter(n => formats[n] && formats[n].kind !== 'png');
-    if (still.length) msgs.push(fmt(t.v13Still, { files: still.map(n => `${n}.${formats[n].ext}`).join(', ') }));
+    const named = activeSlots().filter(n => formats[n] && formats[n].ext !== 'png');
+    if (named.includes('idle')) msgs.push(t.v13Idle);
+    if (named.length) msgs.push(fmt(t.v13Named, { files: named.map(outName).join(', ') }));
     const skipped = EXTRA_SLOTS.filter(n => files[n]);
     if (skipped.length) msgs.push(fmt(t.v13Skipped, { files: skipped.join(', ') }));
   }
@@ -1321,7 +1327,6 @@ function refreshWarnings() {
   activeSlots().forEach(name => {
     const f = formats[name];
     if (!f || !f.animated) return;
-    if (is13() && f.kind !== 'png') return; // exported as a still PNG
     const frame = f.w * f.h * 4;
     const total = frame * f.frames;
     const file = outName(name);
@@ -1766,16 +1771,9 @@ document.getElementById('generateZip').addEventListener('click', async () => {
     const zip = new JSZip();
     const folder = zip.folder(avatarName);
 
-    // One file per slot: imposed base name, extension of the real format.
-    // For Flood Tuber 1.3.0, a GIF or WebP is written as a still PNG (PNG is all it reads).
+    // One file per slot: imposed base name, extension of the real format, content untouched
     for (const name of activeSlots()) {
-      if (!files[name]) continue;
-      let data = files[name];
-      if (is13() && formats[name].kind !== 'png') {
-        data = await reencodeAsPng(files[name]);
-        if (!data) throw new Error(outName(name));
-      }
-      folder.file(outName(name), data);
+      if (files[name]) folder.file(outName(name), files[name]);
     }
 
     folder.file('settings.ini', generateSettingsIni(avatarName));
@@ -2011,8 +2009,9 @@ async function importZip(file) {
     SLOT_ORDER.forEach(n => { if (files[n]) clearSlot(n); });
     avatarNameInput.value = pack.name;
     applyIni(pack.ini || {});
-    // Anything 1.3.0 does not know means a 1.4.0 package
-    const v14 = pack.sprites.some(s => s.ext !== 'png' || EXTRA_SLOTS.includes(s.name)) ||
+    // Anything 1.3.0 does not know means a 1.4.0 package. The image formats say nothing:
+    // they are kept in both versions.
+    const v14 = pack.sprites.some(s => EXTRA_SLOTS.includes(s.name)) ||
                 (!!pack.ini && INI_14.some(k => pack.ini[k] !== undefined));
     targetSelect.value = v14 ? '1.4.0' : '1.3.0';
     extraToggle.checked = false; // checked again by the first D, E or F image

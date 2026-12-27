@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Orbitron:wght@600;700&display=swap" rel="stylesheet">
   <!-- ?v=: change the number here and on app.js (end of file) with every update, so browsers do not mix old and new files. -->
-  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="style.css?v=4">
   <script src="vendor/jszip.min.js"></script>
 </head>
 <body>
@@ -53,8 +53,8 @@
           <input type="text" id="author" value="">
         </label>
         <!--
-          Target plugin version (applyTarget in app.js). 1.4.0 looks up .png, .apng, .gif and .webp
-          and keeps each extension. 1.3.0: PNG files only, talk images A to C, no data-since="1.4.0" setting.
+          Target plugin version (applyTarget in app.js). Images keep their format in both.
+          1.3.0: talk images A to C, no data-since="1.4.0" setting.
         -->
         <label class="name-field">
           <span data-i18n="targetVersion">Flood Tuber version:</span>
@@ -393,6 +393,6 @@
   </dialog>
 
   <!-- Loaded last so every element above exists when app.js runs. -->
-  <script src="app.js?v=3"></script>
+  <script src="app.js?v=4"></script>
 </body>
 </html>
