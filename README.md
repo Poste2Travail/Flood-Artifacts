@@ -12,7 +12,8 @@ Everything runs in the browser. No images or data are sent to a server.
   - Layers: the image of the selected slot over `idle`, with an opacity slider
   - Differences: the pixels of the selected image that differ from `idle`
   - Simulation: talking, blinking, actions and motion
-- Image editor for still images: magic wand, eraser and magic eraser to remove a background, and a difference eraser to bring an image back to a model
+- ZIP import: reopen a package to continue an avatar, images and settings included
+- Image editor for still images: magic wand, eraser and magic eraser to remove a background, a difference eraser to bring an image back to a model, a move tool to line an image up with it, and a restore brush
 - Choice of the target plugin version: Flood Tuber 1.3.0 or 1.4.0
 - Settings form for every key of `settings.ini`, with the plugin's ranges
 - ZIP export containing an `<avatar name>/` folder with the images and `settings.ini`
@@ -67,6 +68,14 @@ Flood Tuber turns every frame of an animation into a full-size texture in video 
 
 The wand button of a slot opens the editor. It works on still images and saves a PNG. It is not offered for a GIF or an animated file (APNG, animated WebP): edit those with a third-party tool such as [ezgif.com](https://ezgif.com/).
 
+### Move
+
+Drag the image over the model shown behind it, or use the arrow keys (1 px, 10 px with Shift), the position fields and the size slider. What goes past the edge is cut when you apply.
+
+### Restore brush
+
+Brings back the original pixels under the brush, including what was removed in an earlier edit of the same image. It follows the image when it is moved. Dropping a new image in the slot starts from that image.
+
 ### Difference eraser
 
 Images made separately, for example by an AI generator, often drift from one another. The difference eraser brings an image back to a model:
@@ -108,6 +117,16 @@ Text values stay in English whatever the interface language.
 - Values outside a range are brought back into it.
 - The export is refused when `interval_min` is greater than `interval_max`.
 - `mirror` and the three `Motion` keys `type`, `speed` and `strength` are always written.
+
+## Opening a ZIP
+
+"Open a ZIP" (or a ZIP dropped anywhere on the page) replaces the current avatar, after a confirmation when images are loaded.
+
+- The avatar is the folder that holds an `idle` image. When there are several, one is opened, a folder with a `settings.ini` first.
+- Only the slot names and `settings.ini` are read. Keys that the Builder does not know are not kept.
+- A missing or unreadable setting gets the default value.
+- The target version becomes 1.4.0 when the package uses something 1.3.0 does not have, 1.3.0 otherwise.
+- Limits: 300 MB for the ZIP, 150 MB per unpacked image, 600 MB in total, 8192 × 8192 pixels per image.
 
 ## Avatar name
 

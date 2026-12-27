@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Orbitron:wght@600;700&display=swap" rel="stylesheet">
   <!-- ?v=: change the number here and on app.js (end of file) with every update, so browsers do not mix old and new files. -->
-  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="style.css?v=3">
   <script src="vendor/jszip.min.js"></script>
 </head>
 <body>
@@ -75,6 +75,9 @@
         <div class="block-head">
           <h2 data-i18n="slotsTitle">Images</h2>
           <p data-i18n="slotsHint"></p>
+          <!-- importZip() in app.js: a ZIP can also be dropped anywhere on the page. -->
+          <button type="button" class="btn import-btn" id="importZip" data-i18n-title="importTip"><span data-i18n="importZip"></span></button>
+          <input type="file" id="importFile" accept=".zip,application/zip" hidden>
         </div>
         <label class="check-inline extra-toggle">
           <input type="checkbox" id="extraTalk">
@@ -291,18 +294,20 @@
     </aside>
   </main>
 
-  <!-- Image editor (magic wand, erasers, difference eraser): opened from a slot's wand button, for still images only. Logic is in the "Magic wand" section of app.js. -->
+  <!-- Image editor (magic wand, erasers, move, restore brush): opened from a slot's wand button, for still images only. Logic is in the "Magic wand" section of app.js. -->
   <dialog id="wandDialog" class="wand-dialog">
     <div class="wand-box">
-      <h2 class="section-title" data-i18n="wandTitle">Magic wand</h2>
-      <p class="wand-hint" data-i18n="wandHint">Click on the background to make it transparent. Adjust the tolerance if needed.</p>
-      <p class="wand-hint wand-keys" data-i18n="wandKeys">Click adds. Click again or right-click removes. Shift+click stacks. Delete removes the last. Wand clears all.</p>
+      <h2 class="section-title" data-i18n="wandTitle">Edit image</h2>
+      <p class="wand-hint" id="wandHint"></p>
+      <p class="wand-hint wand-keys" data-tools="flood" data-i18n="wandKeys">Click adds. Click again or right-click removes. Shift+click stacks. Delete removes the last. Wand clears all.</p>
       <div class="wand-tools" role="group">
         <button type="button" class="btn tool" data-tool="flood" aria-pressed="true"><span data-i18n="toolWand">Wand</span></button>
         <button type="button" class="btn tool" data-tool="eraser" aria-pressed="false"><span data-i18n="toolEraser">Eraser</span></button>
         <button type="button" class="btn tool" data-tool="magic" aria-pressed="false"><span data-i18n="toolMagic">Magic eraser</span></button>
         <!-- Difference eraser: under the brush, pixels that differ from the model (#wandRef) take the model's pixel. -->
         <button type="button" class="btn tool" data-tool="diff" aria-pressed="false"><span data-i18n="toolDiff">Difference eraser</span></button>
+        <button type="button" class="btn tool" data-tool="recover" aria-pressed="false"><span data-i18n="toolRecover">Restore brush</span></button>
+        <button type="button" class="btn tool" data-tool="move" aria-pressed="false"><span data-i18n="toolMove">Move</span></button>
         <button type="button" class="btn" id="wandUndo" disabled><span data-i18n="wandUndo">Undo</span></button>
         <button type="button" class="btn" id="wandRedo" disabled><span data-i18n="wandRedo">Redo</span></button>
         <span class="zoom-group">
@@ -316,17 +321,17 @@
         <canvas id="wandCanvas"></canvas>
       </div>
       <div class="wand-controls">
-        <label class="slider">
+        <label class="slider" data-tools="flood magic diff">
           <span data-i18n="wandTolerance">Tolerance:</span>
           <input type="range" id="wandTol" min="0" max="100" value="20">
           <output id="wandTolOut">20</output>
         </label>
-        <label class="slider">
+        <label class="slider" data-tools="eraser magic diff recover">
           <span data-i18n="wandSize">Size:</span>
           <input type="range" id="wandSize" min="1" max="200" value="20">
           <output id="wandSizeOut">20</output>
         </label>
-        <label class="slider">
+        <label class="slider" data-tools="flood eraser magic">
           <span data-i18n="wandGrow">Expand background:</span>
           <input type="range" id="wandGrow" min="0" max="5" value="0">
           <output id="wandGrowOut">0</output>
@@ -335,7 +340,21 @@
           <span data-i18n="wandRef">Model:</span>
           <select id="wandRef"></select>
         </label>
-        <label class="check-inline">
+        <label class="slider" data-tools="move">
+          <span data-i18n="wandSize">Size:</span>
+          <input type="range" id="moveScale" min="10" max="300" step="0.5" value="100">
+          <output id="moveScaleOut">100 %</output>
+        </label>
+        <label class="check-inline" data-tools="move">
+          <span data-i18n="moveX">Horizontal (px):</span>
+          <input type="number" id="moveX" class="move-field" value="0" step="1">
+        </label>
+        <label class="check-inline" data-tools="move">
+          <span data-i18n="moveY">Vertical (px):</span>
+          <input type="number" id="moveY" class="move-field" value="0" step="1">
+        </label>
+        <button type="button" class="btn" id="moveReset" data-tools="move" data-i18n="moveReset">Reset position</button>
+        <label class="check-inline" data-tools="flood">
           <input type="checkbox" id="wandGlobal">
           <span data-i18n="wandGlobal">All areas of this colour</span>
         </label>
@@ -345,6 +364,17 @@
         <button type="button" class="btn" id="wandRestore" data-i18n="wandRestore">Restore original</button>
         <button type="button" class="btn" id="wandCancel" data-i18n="wandCancel">Cancel</button>
         <button type="button" class="primary" id="wandApply" data-i18n="wandApply">Apply</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Question asked by importZip() before the current avatar is replaced. -->
+  <dialog id="confirmDialog" class="wand-dialog confirm-dialog" aria-labelledby="confirmText">
+    <div class="wand-box">
+      <p id="confirmText"></p>
+      <div class="wand-actions">
+        <button type="button" class="btn" id="confirmCancel" data-i18n="wandCancel">Cancel</button>
+        <button type="button" class="primary" id="confirmOk" data-i18n="importReplace">Replace</button>
       </div>
     </div>
   </dialog>
@@ -363,6 +393,6 @@
   </dialog>
 
   <!-- Loaded last so every element above exists when app.js runs. -->
-  <script src="app.js?v=2"></script>
+  <script src="app.js?v=3"></script>
 </body>
 </html>

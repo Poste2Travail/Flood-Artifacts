@@ -143,6 +143,10 @@ h2 {
   gap: 4px 14px;
 }
 
+.import-btn {
+  margin-left: auto;
+}
+
 .block-head p {
   margin: 0;
   color: var(--muted);
@@ -669,6 +673,8 @@ select:focus {
   max-width: 92vw;
   max-height: 92vh;
   overflow: auto;
+  /* Height left for the image: 26rem = tools, controls and buttons, kept on screen */
+  --editor-h: max(14rem, calc(92vh - 26rem));
   padding: 0;
   border: 1px solid var(--line);
   border-radius: 16px;
@@ -691,6 +697,15 @@ select:focus {
   margin: 0;
   color: var(--muted);
   font-size: 14px;
+}
+
+.confirm-dialog {
+  width: min(92vw, 28rem);
+}
+
+.confirm-dialog p {
+  margin: 0;
+  overflow-wrap: anywhere;
 }
 
 .tuto-body {
@@ -751,7 +766,7 @@ select:focus {
 
 .wand-canvas-wrap {
   display: grid; /* with margin:auto on the canvas, zoomed content stays scrollable */
-  max-height: 60vh;
+  max-height: var(--editor-h);
   overflow: auto;
   position: relative; /* positioning context for the brush preview circle */
   padding: 8px;
@@ -773,6 +788,10 @@ select:focus {
 }
 
 /* Magic eraser uses a different colour so the two tools are easy to tell apart */
+.brush-cursor.is-recover {
+  background: rgba(61, 214, 140, 0.3);
+}
+
 .brush-cursor.is-magic {
   background: rgba(255, 107, 107, 0.25);
 }
@@ -809,7 +828,7 @@ select:focus {
   margin: auto;
   display: block;
   max-width: 100%;
-  max-height: 56vh;
+  max-height: calc(var(--editor-h) - 18px); /* padding and border of the wrapper */
   width: auto;
   height: auto;
   cursor: crosshair;
@@ -910,6 +929,11 @@ select:focus {
 
 .wand-controls select {
   width: auto;
+}
+
+.wand-controls .move-field {
+  width: 6rem;
+  height: 44px;
 }
 
 .tool:disabled {

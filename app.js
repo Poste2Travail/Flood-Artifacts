@@ -7,10 +7,12 @@
  *   3. state             slots, files, images, dirty flag
  *   4. slots & preview   drop zones, loadFile(), updatePreview(), preview modes
  *   5. settings.ini      generateSettingsIni() and the ZIP export button
+ *                        importZip(): the reverse, reopens a ZIP
  *   6. simulation       "Simulation" mode: a small state machine that mimics the
  *                        Flood Tuber OBS plugin (talking / idle / action / blink)
  *   7. magic wand        image editor: background removal (flood fill, erasers) and the
- *                        difference eraser (copies the model's pixels), undo/redo, zoom
+ *                        difference eraser (copies the model's pixels), move and scale,
+ *                        restore brush, undo/redo, zoom
  *   8. tutorials         tutorial dialog
  *
  * Data model: each sprite slot is identified by its base name, without extension
@@ -34,6 +36,32 @@
 const translations = {
   en: {
     title: "Flood Tuber Package Builder",
+    wandBtn: "Edit: background, erasers, position",
+    wandTitle: "Edit image",
+    wandDone: "Image updated.",
+    exportReady: "Images: {n} of {total}. Ready to export.",
+    importZip: "Open a ZIP",
+    importTip: "Resume an avatar: images and settings.ini",
+    importConfirm: "Replace the current avatar with {file}? The loaded images and the settings will be lost.",
+    importReplace: "Replace",
+    importReading: "Reading the ZIP...",
+    importBad: "{file}: this ZIP cannot be read.",
+    importTooBig: "{file}: this ZIP is too large to be opened here.",
+    importNoIdle: "{file}: no avatar found. The ZIP must hold an idle image.",
+    importDone: "{name} opened. Images: {n}.",
+    importSkipped: "Not readable, left out: {files}.",
+    importSeveral: "The ZIP holds {count} avatars: only this one is opened.",
+    importNoIni: "No settings.ini: default settings.",
+    toolMove: "Move",
+    toolRecover: "Restore brush",
+    hintEraser: "Brush over what must become transparent.",
+    hintMagic: "Brush over a colour: only that colour, from where you start, becomes transparent.",
+    hintDiff: "Brush over the tinted areas to give them back the model's pixels.",
+    hintMove: "Drag the image to line it up with the model shown behind it. Arrow keys: 1 px, with Shift: 10 px.",
+    hintRecover: "Brush over what was removed by mistake: the original pixels come back.",
+    moveX: "Horizontal (px):",
+    moveY: "Vertical (px):",
+    moveReset: "Reset position",
     slotsTitle: "Images",
     slotsHint: "Only idle is required. Drop a file anywhere in a slot.",
     eyesOpen: "Eyes open",
@@ -64,7 +92,6 @@ const translations = {
     groupAction: "Action",
     groupMotion: "Motion",
     generateZip: "Download ZIP",
-    exportReady: "{n} of {total} images, ready to export.",
     exportMissing: "Add idle to be able to export.",
     langLabel: "Language",
     globalOpacity: "Opacity:",
@@ -76,10 +103,8 @@ const translations = {
     simTalking: "TALKING",
     simAction: "ACTION",
     simBlink: "blink",
-    wandBtn: "Magic wand: remove background",
     removeBtn: "Remove this sprite",
     removeDone: "Sprite removed.",
-    wandTitle: "Magic wand",
     wandHint: "Click on the background to make it transparent. Adjust the tolerance if needed.",
     wandTolerance: "Tolerance:",
     wandGlobal: "All areas of this colour",
@@ -87,7 +112,6 @@ const translations = {
     wandApply: "Apply",
     wandCancel: "Cancel",
     wandRestore: "Restore original",
-    wandDone: "Background removed!",
     wandRestored: "Original restored.",
     toolWand: "Wand",
     toolEraser: "Eraser",
@@ -119,6 +143,7 @@ const translations = {
 <li>Test the behaviour with the Simulation mode.</li>
 <li>Adjust the <code>settings.ini</code> values, then download the ZIP.</li>
 <li>Unzip the file and place the avatar folder where the Flood Tuber plugin looks for it (see the plugin README).</li>
+<li>To resume an avatar later, open its ZIP with "Open a ZIP".</li>
 </ol>`,
     generating: "Generating ZIP...",
     success: "ZIP downloaded!",
@@ -159,6 +184,32 @@ const translations = {
   },
   fr: {
     title: "Flood Tuber Package Builder",
+    wandBtn: "Retoucher : fond, gommes, position",
+    wandTitle: "Retoucher l’image",
+    wandDone: "Image mise à jour.",
+    exportReady: "Images : {n} sur {total}. Prêt à exporter.",
+    importZip: "Ouvrir un ZIP",
+    importTip: "Reprendre un avatar : images et settings.ini",
+    importConfirm: "Remplacer l’avatar en cours par {file} ? Les images chargées et les réglages seront perdus.",
+    importReplace: "Remplacer",
+    importReading: "Lecture du ZIP...",
+    importBad: "{file} : ce ZIP est illisible.",
+    importTooBig: "{file} : ce ZIP est trop gros pour être ouvert ici.",
+    importNoIdle: "{file} : aucun avatar trouvé. Le ZIP doit contenir une image idle.",
+    importDone: "{name} ouvert. Images : {n}.",
+    importSkipped: "Illisibles, laissées de côté : {files}.",
+    importSeveral: "Le ZIP contient {count} avatars : seul celui-ci est ouvert.",
+    importNoIni: "Pas de settings.ini : réglages par défaut.",
+    toolMove: "Déplacer",
+    toolRecover: "Pinceau de restauration",
+    hintEraser: "Passez sur ce qui doit devenir transparent.",
+    hintMagic: "Passez sur une couleur : seule la couleur du point de départ devient transparente.",
+    hintDiff: "Passez sur les zones teintées pour leur rendre les pixels du modèle.",
+    hintMove: "Faites glisser l’image pour l’aligner sur le modèle affiché derrière. Flèches : 1 px, avec Maj : 10 px.",
+    hintRecover: "Passez sur ce qui a été effacé par erreur : les pixels d’origine reviennent.",
+    moveX: "Horizontal (px) :",
+    moveY: "Vertical (px) :",
+    moveReset: "Réinitialiser la position",
     slotsTitle: "Images",
     slotsHint: "Seule idle est obligatoire. Déposez un fichier n’importe où dans une case.",
     eyesOpen: "Yeux ouverts",
@@ -189,7 +240,6 @@ const translations = {
     groupAction: "Action",
     groupMotion: "Mouvement",
     generateZip: "Télécharger le ZIP",
-    exportReady: "{n} images sur {total}, prêt à exporter.",
     exportMissing: "Ajoutez idle pour pouvoir exporter.",
     langLabel: "Langue",
     globalOpacity: "Opacité :",
@@ -201,10 +251,8 @@ const translations = {
     simTalking: "PARLE",
     simAction: "ACTION",
     simBlink: "clignement",
-    wandBtn: "Baguette magique : effacer le fond",
     removeBtn: "Retirer ce sprite",
     removeDone: "Sprite retiré.",
-    wandTitle: "Baguette magique",
     wandHint: "Cliquez sur le fond pour le rendre transparent. Ajustez la tolérance si besoin.",
     wandTolerance: "Tolérance :",
     wandGlobal: "Toutes les zones de cette couleur",
@@ -212,7 +260,6 @@ const translations = {
     wandApply: "Appliquer",
     wandCancel: "Annuler",
     wandRestore: "Restaurer l’original",
-    wandDone: "Fond supprimé !",
     wandRestored: "Original restauré.",
     toolWand: "Baguette",
     toolEraser: "Gomme",
@@ -244,6 +291,7 @@ const translations = {
 <li>Teste le comportement avec le mode Simulation.</li>
 <li>Règle les valeurs de <code>settings.ini</code>, puis télécharge le ZIP.</li>
 <li>Décompresse le ZIP et place le dossier de l’avatar là où le plugin Flood Tuber le cherche (voir le README du plugin).</li>
+<li>Pour reprendre un avatar plus tard, ouvre son ZIP avec « Ouvrir un ZIP ».</li>
 </ol>`,
     generating: "Génération du ZIP...",
     success: "ZIP téléchargé !",
@@ -283,6 +331,32 @@ const translations = {
   },
   ja: {
     title: "Flood Tuber パッケージビルダー",
+    wandBtn: "編集：背景、消しゴム、位置",
+    wandTitle: "画像を編集",
+    wandDone: "画像を更新しました。",
+    exportReady: "画像：{total} 枚中 {n} 枚。書き出しできます。",
+    importZip: "ZIP を開く",
+    importTip: "アバターの続きから：画像と settings.ini",
+    importConfirm: "現在のアバターを {file} に置き換えますか？読み込んだ画像と設定は失われます。",
+    importReplace: "置き換える",
+    importReading: "ZIP を読み込み中...",
+    importBad: "{file}：この ZIP は読み込めません。",
+    importTooBig: "{file}：この ZIP は大きすぎるため、ここでは開けません。",
+    importNoIdle: "{file}：アバターが見つかりません。ZIP には idle 画像が必要です。",
+    importDone: "{name} を開きました。画像：{n} 枚。",
+    importSkipped: "読み込めないため除外：{files}。",
+    importSeveral: "ZIP には {count} 個のアバターがあります。開いたのはこの 1 個だけです。",
+    importNoIni: "settings.ini がないため、初期設定を使用します。",
+    toolMove: "移動",
+    toolRecover: "復元ブラシ",
+    hintEraser: "透明にしたい部分をなぞります。",
+    hintMagic: "色の上をなぞると、開始点と同じ色だけが透明になります。",
+    hintDiff: "色の付いた部分をなぞると、モデルのピクセルに戻ります。",
+    hintMove: "画像をドラッグして、後ろに表示されたモデルに合わせます。矢印キー：1 px、Shift 併用：10 px。",
+    hintRecover: "誤って消した部分をなぞると、元のピクセルが戻ります。",
+    moveX: "横 (px):",
+    moveY: "縦 (px):",
+    moveReset: "位置をリセット",
     slotsTitle: "画像",
     slotsHint: "必須なのは idle だけです。ファイルはスロット内のどこにでもドロップできます。",
     eyesOpen: "目を開けた状態",
@@ -313,7 +387,6 @@ const translations = {
     groupAction: "アクション",
     groupMotion: "動き",
     generateZip: "ZIP をダウンロード",
-    exportReady: "{total} 枚中 {n} 枚、書き出しできます。",
     exportMissing: "書き出すには idle を追加してください。",
     langLabel: "言語",
     globalOpacity: "不透明度:",
@@ -325,10 +398,8 @@ const translations = {
     simTalking: "会話中",
     simAction: "アクション",
     simBlink: "まばたき",
-    wandBtn: "マジックワンド：背景を削除",
     removeBtn: "このスプライトを削除",
     removeDone: "スプライトを削除しました。",
-    wandTitle: "マジックワンド",
     wandHint: "背景をクリックして透明にします。必要に応じて許容値を調整してください。",
     wandTolerance: "許容値:",
     wandGlobal: "この色のすべての領域",
@@ -336,7 +407,6 @@ const translations = {
     wandApply: "適用",
     wandCancel: "キャンセル",
     wandRestore: "元に戻す",
-    wandDone: "背景を削除しました！",
     wandRestored: "元の画像を復元しました。",
     toolWand: "魔法の杖",
     toolEraser: "消しゴム",
@@ -368,6 +438,7 @@ const translations = {
 <li>シミュレーションモードで動きを確認します。</li>
 <li><code>settings.ini</code> の値を調整し、ZIP をダウンロードします。</li>
 <li>ZIP を展開し、アバターのフォルダを Flood Tuber プラグインが探す場所に置きます（プラグインの README を参照）。</li>
+<li>後でアバターの続きを編集するには、「ZIP を開く」でその ZIP を開きます。</li>
 </ol>`,
     generating: "ZIPを生成中...",
     success: "ZIPをダウンロードしました！",
@@ -407,6 +478,32 @@ const translations = {
   },
   zh: {
     title: "Flood Tuber 包构建器",
+    wandBtn: "编辑：背景、橡皮擦、位置",
+    wandTitle: "编辑图片",
+    wandDone: "图片已更新。",
+    exportReady: "图片：{n}/{total}。可以导出。",
+    importZip: "打开 ZIP",
+    importTip: "继续编辑头像：图片和 settings.ini",
+    importConfirm: "用 {file} 替换当前头像？已加载的图片和设置将丢失。",
+    importReplace: "替换",
+    importReading: "正在读取 ZIP...",
+    importBad: "{file}：无法读取此 ZIP。",
+    importTooBig: "{file}：此 ZIP 太大，无法在此打开。",
+    importNoIdle: "{file}：未找到头像。ZIP 中必须包含 idle 图片。",
+    importDone: "已打开 {name}。图片：{n} 张。",
+    importSkipped: "无法读取，已跳过：{files}。",
+    importSeveral: "ZIP 中有 {count} 个头像：只打开了这一个。",
+    importNoIni: "没有 settings.ini：使用默认设置。",
+    toolMove: "移动",
+    toolRecover: "恢复画笔",
+    hintEraser: "涂抹需要变为透明的部分。",
+    hintMagic: "涂抹某种颜色：只有与起点相同的颜色会变为透明。",
+    hintDiff: "涂抹着色区域，恢复为参照图的像素。",
+    hintMove: "拖动图片，使其与后面显示的参照图对齐。方向键：1 px，配合 Shift：10 px。",
+    hintRecover: "涂抹误删的部分，即可恢复原始像素。",
+    moveX: "水平 (px)：",
+    moveY: "垂直 (px)：",
+    moveReset: "重置位置",
     slotsTitle: "图片",
     slotsHint: "只有 idle 是必需的。可将文件拖放到插槽内的任意位置。",
     eyesOpen: "睁眼",
@@ -437,7 +534,6 @@ const translations = {
     groupAction: "动作",
     groupMotion: "运动",
     generateZip: "下载 ZIP",
-    exportReady: "已有 {n}/{total} 张图片，可以导出。",
     exportMissing: "请先添加 idle 才能导出。",
     langLabel: "语言",
     globalOpacity: "不透明度：",
@@ -449,10 +545,8 @@ const translations = {
     simTalking: "说话",
     simAction: "动作",
     simBlink: "眨眼",
-    wandBtn: "魔棒：去除背景",
     removeBtn: "移除此精灵",
     removeDone: "精灵已移除。",
-    wandTitle: "魔棒",
     wandHint: "点击背景使其透明。如有需要请调整容差。",
     wandTolerance: "容差：",
     wandGlobal: "此颜色的所有区域",
@@ -460,7 +554,6 @@ const translations = {
     wandApply: "应用",
     wandCancel: "取消",
     wandRestore: "恢复原图",
-    wandDone: "背景已去除！",
     wandRestored: "已恢复原图。",
     toolWand: "魔棒",
     toolEraser: "橡皮擦",
@@ -492,6 +585,7 @@ const translations = {
 <li>用模拟模式测试效果。</li>
 <li>调整 <code>settings.ini</code> 的值，然后下载 ZIP。</li>
 <li>解压 ZIP，把头像文件夹放到 Flood Tuber 插件查找的位置（参见插件的 README）。</li>
+<li>以后要继续编辑头像时，用“打开 ZIP”打开其 ZIP。</li>
 </ol>`,
     generating: "正在生成 ZIP...",
     success: "ZIP 已下载！",
@@ -531,6 +625,32 @@ const translations = {
   },
   tr: {
     title: "Flood Tuber Paket Oluşturucu",
+    wandBtn: "Düzenle: arka plan, silgiler, konum",
+    wandTitle: "Görseli düzenle",
+    wandDone: "Görsel güncellendi.",
+    exportReady: "Görseller: {n}/{total}. Dışa aktarılabilir.",
+    importZip: "ZIP aç",
+    importTip: "Bir avatara devam et: görseller ve settings.ini",
+    importConfirm: "Geçerli avatar {file} ile değiştirilsin mi? Yüklenen görseller ve ayarlar kaybolur.",
+    importReplace: "Değiştir",
+    importReading: "ZIP okunuyor...",
+    importBad: "{file}: bu ZIP okunamıyor.",
+    importTooBig: "{file}: bu ZIP burada açılamayacak kadar büyük.",
+    importNoIdle: "{file}: avatar bulunamadı. ZIP bir idle görseli içermelidir.",
+    importDone: "{name} açıldı. Görseller: {n}.",
+    importSkipped: "Okunamadığı için atlandı: {files}.",
+    importSeveral: "ZIP {count} avatar içeriyor: yalnızca bu açıldı.",
+    importNoIni: "settings.ini yok: varsayılan ayarlar.",
+    toolMove: "Taşı",
+    toolRecover: "Geri getirme fırçası",
+    hintEraser: "Şeffaf olması gereken yerlerin üzerinden geçin.",
+    hintMagic: "Bir rengin üzerinden geçin: yalnızca başladığınız noktadaki renk şeffaf olur.",
+    hintDiff: "Renklendirilmiş alanların üzerinden geçerek modelin piksellerini geri getirin.",
+    hintMove: "Görseli sürükleyerek arkada gösterilen modelle hizalayın. Ok tuşları: 1 px, Shift ile: 10 px.",
+    hintRecover: "Yanlışlıkla silinen yerlerin üzerinden geçin: orijinal pikseller geri gelir.",
+    moveX: "Yatay (px):",
+    moveY: "Dikey (px):",
+    moveReset: "Konumu sıfırla",
     slotsTitle: "Görseller",
     slotsHint: "Yalnızca idle zorunludur. Dosyayı yuvanın herhangi bir yerine bırakın.",
     eyesOpen: "Gözler açık",
@@ -561,7 +681,6 @@ const translations = {
     groupAction: "Aksiyon",
     groupMotion: "Hareket",
     generateZip: "ZIP'i indir",
-    exportReady: "{total} görselden {n} tanesi hazır, dışa aktarılabilir.",
     exportMissing: "Dışa aktarmak için idle ekleyin.",
     langLabel: "Dil",
     globalOpacity: "Opaklık:",
@@ -573,10 +692,8 @@ const translations = {
     simTalking: "KONUŞUYOR",
     simAction: "AKSİYON",
     simBlink: "göz kırpma",
-    wandBtn: "Sihirli değnek: arka planı sil",
     removeBtn: "Bu sprite'ı kaldır",
     removeDone: "Sprite kaldırıldı.",
-    wandTitle: "Sihirli değnek",
     wandHint: "Arka planı şeffaf yapmak için üzerine tıklayın. Gerekirse toleransı ayarlayın.",
     wandTolerance: "Tolerans:",
     wandGlobal: "Bu renkteki tüm alanlar",
@@ -584,7 +701,6 @@ const translations = {
     wandApply: "Uygula",
     wandCancel: "İptal",
     wandRestore: "Orijinali geri yükle",
-    wandDone: "Arka plan silindi!",
     wandRestored: "Orijinal geri yüklendi.",
     toolWand: "Sihirli değnek",
     toolEraser: "Silgi",
@@ -616,6 +732,7 @@ const translations = {
 <li>Davranışı Simülasyon modunda test edin.</li>
 <li><code>settings.ini</code> değerlerini ayarlayın, ardından ZIP'i indirin.</li>
 <li>ZIP'i açın ve avatar klasörünü Flood Tuber eklentisinin aradığı yere koyun (eklentinin README dosyasına bakın).</li>
+<li>Bir avatara daha sonra devam etmek için "ZIP aç" ile ZIP dosyasını açın.</li>
 </ol>`,
     generating: "ZIP oluşturuluyor...",
     success: "ZIP indirildi!",
@@ -980,7 +1097,9 @@ slotElements.forEach(slot => {
     dropzone.classList.remove('dragover');
     // No MIME filter: .apng often has an empty type. loadFile() checks the content.
     const file = e.dataTransfer.files[0];
-    if (file) loadFile(name, file);
+    if (!file) return;
+    if (isZip(file)) importZip(file);
+    else loadFile(name, file);
   });
 
   input.addEventListener('change', () => {
@@ -988,16 +1107,21 @@ slotElements.forEach(slot => {
   });
 });
 
-// A file dropped next to a slot is ignored. Without this, the browser opens the file in
-// place of the page and the work in progress is lost.
+// A ZIP can be dropped anywhere. Any other file dropped next to a slot is ignored: without
+// this, the browser opens the file in place of the page and the work in progress is lost.
+const isZip = file => /\.zip$/i.test(file.name) || /zip/.test(file.type);
 const hasFiles = e => !!e.dataTransfer && Array.from(e.dataTransfer.types).includes('Files');
 window.addEventListener('dragover', e => {
   if (e.defaultPrevented || !hasFiles(e)) return; // already accepted by a slot
   e.preventDefault();
-  e.dataTransfer.dropEffect = 'none';
+  const zip = Array.from(e.dataTransfer.items || []).some(i => /zip/.test(i.type));
+  e.dataTransfer.dropEffect = zip ? 'copy' : 'none';
 });
 window.addEventListener('drop', e => {
-  if (hasFiles(e)) e.preventDefault();
+  if (e.defaultPrevented || !hasFiles(e)) return; // already handled by a slot
+  e.preventDefault();
+  const file = e.dataTransfer.files[0];
+  if (file && isZip(file) && !document.querySelector('dialog[open]')) importZip(file);
 });
 
 /**
@@ -1007,8 +1131,10 @@ window.addEventListener('drop', e => {
  * byte for byte; anything else (JPEG, BMP…) is re-encoded as a PNG.
  * @param {string} name  slot base name, e.g. "talk_a"
  * @param {File}   file  the image to store
+ * @param {boolean} [edited]  true when it comes from the editor: the original is then kept
+ * @returns {Promise<boolean>} false when the image cannot be read
  */
-async function loadFile(name, file) {
+async function loadFile(name, file, edited = false) {
   const shown = file.name || name;
   const fail = () => setStatus(fmt(translations[currentLang].notImage, { file: shown }), 'bad');
 
@@ -1017,7 +1143,7 @@ async function loadFile(name, file) {
     info = sniffImage(new Uint8Array(await file.arrayBuffer()));
   } catch (err) {
     fail();
-    return;
+    return false;
   }
 
   let converted = false;
@@ -1025,7 +1151,7 @@ async function loadFile(name, file) {
     const blob = await reencodeAsPng(file);
     if (!blob) {
       fail();
-      return;
+      return false;
     }
     file = new File([blob], `${name}.png`, { type: 'image/png' });
     info = { kind: 'png', ext: 'png', animated: false, frames: 1, w: 0, h: 0 };
@@ -1034,29 +1160,37 @@ async function loadFile(name, file) {
 
   const url = URL.createObjectURL(file);
   const img = new Image();
-  img.onload = () => {
-    if (images[name]) URL.revokeObjectURL(images[name].url);
-    files[name] = file;
-    formats[name] = { ...info, w: info.w || img.naturalWidth, h: info.h || img.naturalHeight };
-    images[name] = { img, url };
-    dirty = true;
-    const { dropzone, slot } = slots[name];
-    dropzone.innerHTML = `<img src="${url}" alt="">`;
-    selected = name; // show what has just been added or edited
-    slot.classList.add('filled');
-    slots[name].wandBtn.hidden = !canEdit(name);
-    slots[name].note.hidden = canEdit(name);
-    slots[name].removeBtn.hidden = false;
-    updateExtraSlots();
-    updatePreview();
-    refreshWarnings();
-    if (converted) setStatus(fmt(translations[currentLang].convertedPng, { file: shown }), 'ok');
-  };
-  img.onerror = () => {
-    URL.revokeObjectURL(url);
-    fail();
-  };
-  img.src = url;
+  return new Promise(resolve => {
+    img.onload = () => {
+      if (!edited) { // a new image: "Restore original" must not bring the previous one back
+        delete originals[name];
+        delete sources[name];
+      }
+      if (images[name]) URL.revokeObjectURL(images[name].url);
+      files[name] = file;
+      formats[name] = { ...info, w: info.w || img.naturalWidth, h: info.h || img.naturalHeight };
+      images[name] = { img, url };
+      dirty = true;
+      const { dropzone, slot } = slots[name];
+      dropzone.innerHTML = `<img src="${url}" alt="">`;
+      selected = name; // show what has just been added or edited
+      slot.classList.add('filled');
+      slots[name].wandBtn.hidden = !canEdit(name);
+      slots[name].note.hidden = canEdit(name);
+      slots[name].removeBtn.hidden = false;
+      updateExtraSlots();
+      updatePreview();
+      refreshWarnings();
+      if (converted) setStatus(fmt(translations[currentLang].convertedPng, { file: shown }), 'ok');
+      resolve(true);
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      fail();
+      resolve(false);
+    };
+    img.src = url;
+  });
 }
 
 /**
@@ -1070,6 +1204,7 @@ function clearSlot(name) {
   delete files[name];
   delete formats[name];
   delete originals[name];
+  delete sources[name];
   const { dropzone, slot, input, wandBtn, removeBtn, note } = slots[name];
   dropzone.innerHTML = '<span class="hint"></span>'; // text set by refreshSlots()
   slot.classList.remove('filled');
@@ -1663,6 +1798,251 @@ document.getElementById('generateZip').addEventListener('click', async () => {
   }
 });
 
+// ---------- ZIP import ----------
+// Reopens a package: one made here, or any ZIP that holds a Flood Tuber avatar folder.
+// The ZIP may come from someone else: sizes are measured while unpacking (the sizes written
+// in a ZIP can lie), only the known file names are read, and texts are never used as HTML.
+const IMPORT_MAX = {
+  zip: 300 * 1024 * 1024,   // the ZIP itself
+  file: 150 * 1024 * 1024,  // one unpacked image
+  total: 600 * 1024 * 1024, // all unpacked images
+  ini: 256 * 1024,
+  entries: 5000,
+  pixels: 8192 * 8192       // one image, width x height
+};
+// Same lookup order as Flood Tuber 1.4.0
+const IMPORT_EXT = ['png', 'apng', 'gif', 'webp'];
+
+class ImportError extends Error {} // message = key of the translation to show
+
+/** Unpacks one entry, and stops as soon as it exceeds `max` bytes. */
+function unpack(entry, max) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let size = 0;
+    const stream = entry.internalStream('uint8array');
+    stream.on('data', chunk => {
+      size += chunk.length;
+      if (size > max) {
+        stream.pause();
+        reject(new ImportError('importTooBig'));
+        return;
+      }
+      chunks.push(chunk);
+    });
+    stream.on('error', reject);
+    stream.on('end', () => resolve(new Blob(chunks)));
+    stream.resume();
+  });
+}
+
+/** Text of a settings.ini -> { "section.key": value }, names in lower case. */
+function parseIni(text) {
+  const values = {};
+  let section = '';
+  text.replace(/^\uFEFF/, '').split(/\r\n|\r|\n/).forEach(raw => {
+    const line = raw.trim();
+    if (!line || line[0] === ';' || line[0] === '#') return;
+    const head = line.match(/^\[(.+)\]$/);
+    if (head) {
+      section = head[1].trim().toLowerCase();
+      return;
+    }
+    const eq = line.indexOf('=');
+    if (eq > 0) values[`${section}.${line.slice(0, eq).trim().toLowerCase()}`] = line.slice(eq + 1).trim();
+  });
+  return values;
+}
+
+// Key of settings.ini -> field of the form
+const INI_FIELDS = {
+  'audio.threshold': 'threshold',
+  'audio.release_delay': 'release_delay',
+  'audio.talking_speed': 'talking_speed',
+  'audio.mouth_mode': 'mouth_mode',
+  'audio.mouth_range': 'mouth_range',
+  'blink.duration': 'blink_duration',
+  'blink.interval_min': 'blink_interval_min',
+  'blink.interval_max': 'blink_interval_max',
+  'action.duration': 'action_duration',
+  'action.interval_min': 'action_interval_min',
+  'action.interval_max': 'action_interval_max',
+  'motion.type': 'motion_type',
+  'motion.speed': 'motion_speed',
+  'motion.strength': 'motion_strength',
+  'motion.reference_height': 'reference_height'
+};
+const INI_14 = ['audio.talking_speed', 'audio.mouth_mode', 'audio.mouth_range', 'motion.reference_height'];
+
+/** Fills the form. A missing or unreadable value becomes the default of the form. */
+function applyIni(ini) {
+  Object.entries(INI_FIELDS).forEach(([key, id]) => {
+    const field = document.getElementById(id);
+    if (field.tagName === 'SELECT') {
+      const wanted = (ini[key] || '').toLowerCase();
+      const options = Array.from(field.options);
+      field.value = (options.find(o => o.value.toLowerCase() === wanted) ||
+                     options.find(o => o.defaultSelected) || options[0]).value;
+    } else {
+      field.value = ini[key] === undefined ? field.defaultValue : ini[key];
+      normalizeSetting(id);
+    }
+  });
+  const mirror = (ini['general.mirror'] || '').toLowerCase();
+  document.getElementById('mirror').checked = mirror === 'true' || (parseInt(mirror, 10) || 0) !== 0;
+  document.getElementById('author').value = ini['general.author'] || '';
+}
+
+/** True when the browser can display the image. */
+function canDisplay(blob) {
+  return new Promise(resolve => {
+    const url = URL.createObjectURL(blob);
+    const img = new Image();
+    const end = ok => {
+      URL.revokeObjectURL(url);
+      resolve(ok);
+    };
+    img.onload = () => end(true);
+    img.onerror = () => end(false);
+    img.src = url;
+  });
+}
+
+/**
+ * Reads a ZIP without changing the page.
+ * @returns {Promise<{name, ini, sprites: {name, file, ext}[], skipped: string[], count: number}>}
+ */
+async function readPackage(file) {
+  if (file.size > IMPORT_MAX.zip) throw new ImportError('importTooBig');
+  let zip;
+  try {
+    zip = await JSZip.loadAsync(file);
+  } catch (err) {
+    throw new ImportError('importBad');
+  }
+  const entries = Object.values(zip.files).filter(e => !e.dir);
+  if (entries.length > IMPORT_MAX.entries) throw new ImportError('importTooBig');
+
+  // Group by folder: { path: { "idle.png": entry } }
+  const folders = {};
+  entries.forEach(e => {
+    const parts = e.name.split('/');
+    const base = parts.pop().toLowerCase();
+    if (!base || base[0] === '.' || parts.includes('__MACOSX')) return;
+    const path = parts.join('/');
+    if (!folders[path]) folders[path] = Object.create(null);
+    folders[path][base] = e;
+  });
+  const find = (folder, slot) => {
+    const ext = IMPORT_EXT.find(x => folder[`${slot}.${x}`]);
+    return ext ? { ext, entry: folder[`${slot}.${ext}`] } : null;
+  };
+  // An avatar is a folder with an idle image; the ones with a settings.ini come first
+  const avatars = Object.keys(folders).filter(p => find(folders[p], 'idle'))
+    .sort((a, b) => !!folders[b]['settings.ini'] - !!folders[a]['settings.ini']);
+  if (!avatars.length) throw new ImportError('importNoIdle');
+  const path = avatars[0];
+  const folder = folders[path];
+
+  let ini = null;
+  if (folder['settings.ini']) {
+    ini = parseIni(await (await unpack(folder['settings.ini'], IMPORT_MAX.ini)).text());
+  }
+
+  const sprites = [];
+  const skipped = [];
+  let total = 0;
+  for (const slot of SLOT_ORDER) {
+    const found = find(folder, slot);
+    if (!found) continue;
+    const label = `${slot}.${found.ext}`;
+    const blob = await unpack(found.entry, Math.min(IMPORT_MAX.file, IMPORT_MAX.total - total));
+    total += blob.size;
+    const info = sniffImage(new Uint8Array(await blob.arrayBuffer()));
+    if (!info || info.w * info.h > IMPORT_MAX.pixels || !(await canDisplay(blob))) {
+      if (slot === 'idle') {
+        throw new ImportError(info && info.w * info.h > IMPORT_MAX.pixels ? 'importTooBig' : 'importNoIdle');
+      }
+      skipped.push(label);
+      continue;
+    }
+    sprites.push({ name: slot, ext: found.ext, file: new File([blob], label, { type: `image/${info.kind}` }) });
+  }
+
+  // Avatar name: its folder, as in the plugin. A folder name in an old encoding is unreadable
+  // (U+FFFD): settings.ini has it too.
+  const dir = path.split('/').pop();
+  const iniName = ini ? ini['general.name'] : '';
+  const zipName = file.name.replace(/\.zip$/i, '').replace(/_FloodTuber$/i, '');
+  const name = [dir.includes('\uFFFD') ? '' : dir, iniName, zipName]
+    .map(n => cleanAvatarName(n || '')).find(Boolean) || 'My Avatar';
+  return { name, ini, sprites, skipped, count: avatars.length };
+}
+
+/** Question before the current avatar is replaced. Resolves to true or false. */
+const confirmDialog = document.getElementById('confirmDialog');
+function askReplace(text) {
+  document.getElementById('confirmText').textContent = text;
+  confirmDialog.returnValue = '';
+  confirmDialog.showModal();
+  return new Promise(resolve => {
+    confirmDialog.addEventListener('close', () => resolve(confirmDialog.returnValue === 'ok'), { once: true });
+  });
+}
+document.getElementById('confirmOk').addEventListener('click', () => confirmDialog.close('ok'));
+document.getElementById('confirmCancel').addEventListener('click', () => confirmDialog.close(''));
+
+let importing = false;
+/** Opens a ZIP: reads and checks everything first, then replaces the current avatar. */
+async function importZip(file) {
+  if (importing) return;
+  importing = true;
+  const button = document.getElementById('importZip');
+  button.disabled = true;
+  try {
+    setStatus(translations[currentLang].importReading, 'busy');
+    const pack = await readPackage(file);
+    const t = translations[currentLang];
+    if (SLOT_ORDER.some(n => files[n]) && !(await askReplace(fmt(t.importConfirm, { file: file.name })))) {
+      setStatus('');
+      return;
+    }
+
+    SLOT_ORDER.forEach(n => { if (files[n]) clearSlot(n); });
+    avatarNameInput.value = pack.name;
+    applyIni(pack.ini || {});
+    // Anything 1.3.0 does not know means a 1.4.0 package
+    const v14 = pack.sprites.some(s => s.ext !== 'png' || EXTRA_SLOTS.includes(s.name)) ||
+                (!!pack.ini && INI_14.some(k => pack.ini[k] !== undefined));
+    targetSelect.value = v14 ? '1.4.0' : '1.3.0';
+    extraToggle.checked = false; // checked again by the first D, E or F image
+    applyTarget();
+    for (const s of pack.sprites) await loadFile(s.name, s.file);
+    selectSlot('idle');
+
+    dirty = false; // everything on screen is in the ZIP
+    const notes = [fmt(t.importDone, { name: pack.name, n: pack.sprites.length })];
+    if (pack.skipped.length) notes.push(fmt(t.importSkipped, { files: pack.skipped.join(', ') }));
+    if (pack.count > 1) notes.push(fmt(t.importSeveral, { count: pack.count }));
+    if (!pack.ini) notes.push(t.importNoIni);
+    setStatus(notes.join(' '), 'ok');
+  } catch (err) {
+    const key = err instanceof ImportError ? err.message : 'importBad';
+    setStatus(fmt(translations[currentLang][key], { file: file.name }), 'bad');
+  } finally {
+    importing = false;
+    button.disabled = false;
+  }
+}
+
+const importFile = document.getElementById('importFile');
+document.getElementById('importZip').addEventListener('click', () => importFile.click());
+importFile.addEventListener('change', () => {
+  const file = importFile.files[0];
+  importFile.value = ''; // so the same ZIP can be picked again
+  if (file) importZip(file);
+});
+
 // ---------- Pattern simulation ----------
 // Ported from flood_tuber_tick() / select_avatar_texture() (flood-tuber.cpp).
 // No audio in the browser: speech is simulated with random bursts.
@@ -1918,9 +2298,13 @@ function stopSimulation() {
 //   wand.manual  pixels erased with the eraser tools
 // Their union (combinedMask) is rendered as transparency. A third mask, wand.restore, holds
 // the pixels the difference eraser replaced with the model's pixels (wand.refData).
-// "Apply" writes the result back
-// through loadFile(); "Restore original" uses originals[name].
-// Undo/redo store snapshots of both masks (see pushHistory / undoWand / redoWand).
+// A fourth one, wand.keep, holds the pixels given back by the restore brush: they are taken
+// from the original image and win over the other masks.
+// Move tool: wand.data is drawn from wand.base (never modified) with wand.place. When the tool is
+// chosen, bakeEdits() turns the edits made so far into a new base.
+// "Apply" writes the result back through loadFile(); "Restore original" uses originals[name],
+// and the restore brush sources[name].
+// Undo/redo store snapshots of the masks and the position (see pushHistory).
 const wandDialog = document.getElementById('wandDialog');
 const wandCanvas = document.getElementById('wandCanvas');
 const wandCtx = wandCanvas.getContext('2d', { willReadFrequently: true });
@@ -1942,13 +2326,18 @@ const wandZoomLabel = document.getElementById('wandZoomLabel');
 // restore: pixels given back the model's colour by the difference eraser
 const wand = {
   name: null, data: null, w: 0, h: 0,
-  flood: null, manual: null, restore: null, mask: null, removed: 0,
+  flood: null, manual: null, restore: null, keep: null, mask: null, removed: 0,
+  shared: new Set(), // masks also held by the history: copied before being changed (ownMask)
+  base: null, origBase: null, origData: null, // see the comment above
+  place: { x: 0, y: 0, s: 1 }, // offset in pixels, scale (1 = fitted to the canvas)
   refName: null, refData: null, diffCache: null, // model image for the difference eraser
   resized: false, // true when the image was scaled to the model's size
   seeds: [], // pixel indices of the clicked points (each click adds one)
   tool: 'flood', stroke: null, history: [], redo: [], zoom: 0 // zoom 0 = fit to window
 };
 const originals = {}; // name -> original File, for "Restore original"
+// name -> canvas: the original pixels, at the size and position of the edited image
+const sources = {};
 
 const wandRef = document.getElementById('wandRef');
 
@@ -1960,23 +2349,41 @@ const SAME_SHAPE = 0.02;
  * Pixels of `img` brought to a W x H canvas. The whole image is scaled to fit and centred;
  * when its shape differs from W x H, the leftover margins stay transparent.
  * An image that already is W x H is copied untouched.
+ * @param {HTMLImageElement|HTMLCanvasElement} img
+ * @param {{x: number, y: number, s: number}} [place]  offset and scale from that fitted position
  */
-function fittedPixels(img, W, H) {
+function fittedPixels(img, W, H, place) {
   const c = document.createElement('canvas');
   c.width = W;
   c.height = H;
   const cx = c.getContext('2d', { willReadFrequently: true });
-  const sx = W / img.naturalWidth;
-  const sy = H / img.naturalHeight;
+  drawFitted(cx, img, W, H, place);
+  return cx.getImageData(0, 0, W, H);
+}
+
+function drawFitted(cx, img, W, H, place = { x: 0, y: 0, s: 1 }) {
+  const iw = img.naturalWidth || img.width;
+  const ih = img.naturalHeight || img.height;
+  const sx = W / iw;
+  const sy = H / ih;
   let dw = W, dh = H;
   if (Math.abs(sx / sy - 1) > SAME_SHAPE) {
     const s = Math.min(sx, sy);
-    dw = img.naturalWidth * s;
-    dh = img.naturalHeight * s;
+    dw = iw * s;
+    dh = ih * s;
   }
+  dw *= place.s;
+  dh *= place.s;
   cx.imageSmoothingQuality = 'high';
-  cx.drawImage(img, (W - dw) / 2, (H - dh) / 2, dw, dh);
-  return cx.getImageData(0, 0, W, H);
+  cx.drawImage(img, (W - dw) / 2 + place.x, (H - dh) / 2 + place.y, dw, dh);
+}
+
+function toCanvas(pixels) {
+  const c = document.createElement('canvas');
+  c.width = pixels.width;
+  c.height = pixels.height;
+  c.getContext('2d').putImageData(pixels, 0, 0);
+  return c;
 }
 
 /**
@@ -1993,16 +2400,23 @@ function loadWandPixels(refName) {
   const h = (ref || img).naturalHeight;
   Object.assign(wand, {
     data: fittedPixels(img, w, h), w, h,
+    base: img,
+    origBase: sources[wand.name] || img,
+    origData: null,
+    place: { x: 0, y: 0, s: 1 },
     refName: ref ? refName : null,
     refData: ref ? fittedPixels(ref, w, h).data : null,
+    refCanvas: null,
     diffCache: null,
     resized: w !== img.naturalWidth || h !== img.naturalHeight,
-    flood: null, manual: null, restore: null, mask: null, removed: 0, seeds: [],
+    flood: null, manual: null, restore: null, keep: null, mask: null, removed: 0, seeds: [],
+    shared: new Set(),
     zoneIndex: null, // one map, pixel -> zone id (1-based). Null means "rebuild on the next hit test"
     history: [], redo: [], stroke: null
   });
   wandCanvas.width = w;
   wandCanvas.height = h;
+  updateMoveFields();
 }
 
 /**
@@ -2014,7 +2428,8 @@ function loadWandPixels(refName) {
 function openWand(name) {
   if (!images[name] || !canEdit(name)) return;
   wand.name = name;
-  wand.grow = 0;
+  placing = false;
+  wand.drag = null;
 
   const choices = SLOT_ORDER.filter(n => n !== name && images[n]);
   wandRef.innerHTML = '';
@@ -2024,7 +2439,6 @@ function openWand(name) {
     opt.textContent = outName(n);
     wandRef.appendChild(opt);
   });
-  wandRef.closest('label').hidden = choices.length === 0;
   document.querySelector('.tool[data-tool="diff"]').disabled = choices.length === 0;
 
   loadWandPixels(wandRef.value || null);
@@ -2035,8 +2449,7 @@ function openWand(name) {
   updateUndoButtons();
   wandSize.value = 20;
   wandSizeOut.textContent = wandSize.value;
-  wandGrow.value = 0;
-  wandGrowOut.textContent = '0';
+  setGrow(0);
   setTool('flood');
   renderWand();
   wandDialog.showModal();
@@ -2193,29 +2606,42 @@ function finalMask() {
  * The background colour is the mean colour of the removed pixels.
  * - Pixels touched by the difference eraser (wand.restore) take the model's pixel.
  *   wand.restore is 0..255: 255 is a full copy, a lower value blends across the brush edge.
+ * - Pixels touched by the restore brush (wand.keep, 0..255 too) take the original's pixel.
  * @param {Uint8Array|null} mask
  * @returns {ImageData}
  */
 function buildOutput(mask) {
   const out = buildMasked(mask);
-  if (wand.restore && wand.refData) {
-    const o = out.data;
-    const r = wand.refData;
-    for (let i = 0, q = 0; i < wand.restore.length; i++, q += 4) {
-      const t = wand.restore[i];
-      if (!t) continue;
-      if (t >= 255) {
-        o[q] = r[q]; o[q + 1] = r[q + 1]; o[q + 2] = r[q + 2]; o[q + 3] = r[q + 3];
-        continue;
-      }
-      const k = 255 - t;
-      o[q] = (r[q] * t + o[q] * k + 127) / 255 | 0;
-      o[q + 1] = (r[q + 1] * t + o[q + 1] * k + 127) / 255 | 0;
-      o[q + 2] = (r[q + 2] * t + o[q + 2] * k + 127) / 255 | 0;
-      o[q + 3] = (r[q + 3] * t + o[q + 3] * k + 127) / 255 | 0;
-    }
-  }
+  if (wand.restore && wand.refData) blendPixels(out.data, wand.refData, wand.restore);
+  if (wand.keep) blendPixels(out.data, originalPixels(), wand.keep);
   return out;
+}
+
+// Replaces the pixels of `o` by those of `r` where `weight` is set (255 = full copy)
+function blendPixels(o, r, weight) {
+  for (let i = 0, q = 0; i < weight.length; i++, q += 4) {
+    const t = weight[i];
+    if (!t) continue;
+    if (t >= 255) {
+      o[q] = r[q]; o[q + 1] = r[q + 1]; o[q + 2] = r[q + 2]; o[q + 3] = r[q + 3];
+      continue;
+    }
+    const k = 255 - t;
+    o[q] = (r[q] * t + o[q] * k + 127) / 255 | 0;
+    o[q + 1] = (r[q + 1] * t + o[q + 1] * k + 127) / 255 | 0;
+    o[q + 2] = (r[q + 2] * t + o[q + 2] * k + 127) / 255 | 0;
+    o[q + 3] = (r[q + 3] * t + o[q + 3] * k + 127) / 255 | 0;
+  }
+}
+
+// The original image at the current size and position (what the restore brush gives back)
+function originalPixels() {
+  if (!wand.origData) {
+    wand.origData = wand.origBase === wand.base
+      ? wand.data.data
+      : fittedPixels(wand.origBase, wand.w, wand.h, wand.place).data;
+  }
+  return wand.origData;
 }
 
 // Transparency part of buildOutput(): removed pixels and softened edges
@@ -2261,7 +2687,7 @@ function renderWand() {
   let removed = 0;
   if (m) {
     for (let i = 0; i < w * h; i++) {
-      if (m[i]) removed++;
+      if (m[i] && !(wand.keep && wand.keep[i] > 127)) removed++;
     }
   }
   wand.mask = m;
@@ -2285,7 +2711,21 @@ function renderWand() {
       sd[q + 3] = Math.max(sd[q + 3], 170);
     }
   }
-  wandCtx.putImageData(shown, 0, 0);
+  // Restore brush: what was removed is shown faintly, on screen only
+  if (wand.tool === 'recover') {
+    const orig = originalPixels();
+    shown = new ImageData(new Uint8ClampedArray(out.data), w, h);
+    const sd = shown.data;
+    for (let q = 0; q < sd.length; q += 4) {
+      if (sd[q + 3] >= 70 || orig[q + 3] < 70) continue;
+      sd[q] = orig[q];
+      sd[q + 1] = orig[q + 1];
+      sd[q + 2] = orig[q + 2];
+      sd[q + 3] = 70;
+    }
+  }
+  if (wand.tool === 'move') drawOverModel(cx => cx.drawImage(toCanvas(out), 0, 0));
+  else wandCtx.putImageData(shown, 0, 0);
 
   const t = translations[currentLang];
   const parts = [];
@@ -2335,6 +2775,7 @@ function refreshWandMask() {
 
 // Adds the newest seed onto the map already on screen. One flood, not one per zone.
 function appendZone(seed) {
+  ownMask('flood');
   const { mask } = computeMask(seed, Number(wandTol.value), wandGlobal.checked);
   const id = wand.seeds.length;
   const index = wand.zoneIndex;
@@ -2354,24 +2795,139 @@ function ensureZoneIndex() {
   wand.zoneIndex = buildZoneIndex();
 }
 
+// The history shares the masks instead of copying them all: only the mask about to change is
+// copied, by ownMask(). On a large image this saves tens of MB per step.
+const MASKS = ['flood', 'manual', 'restore', 'keep'];
+
 function snapshotWand() {
+  MASKS.forEach(k => wand.shared.add(k));
   return {
-    flood: wand.flood ? wand.flood.slice() : null,
-    manual: wand.manual ? wand.manual.slice() : null,
-    restore: wand.restore ? wand.restore.slice() : null,
-    seeds: wand.seeds.slice()
+    flood: wand.flood, manual: wand.manual, restore: wand.restore, keep: wand.keep,
+    seeds: wand.seeds.slice(),
+    base: wand.base, origBase: wand.origBase, place: { ...wand.place }, grow: wand.grow
   };
 }
 
+/** To call before writing into wand[key]. */
+function ownMask(key) {
+  if (wand.shared.delete(key) && wand[key]) wand[key] = wand[key].slice();
+}
+
 function restoreWand(s) {
-  wand.flood = s.flood;
-  wand.manual = s.manual;
-  wand.restore = s.restore;
+  const moved = s.base !== wand.base || ['x', 'y', 's'].some(k => s.place[k] !== wand.place[k]);
+  if (s.base !== wand.base) setGrow(s.grow); // bakeEdits() had reset it
+  MASKS.forEach(k => {
+    wand[k] = s[k];
+    wand.shared.add(k); // may still be in the history
+  });
   wand.seeds = s.seeds.slice();
+  wand.base = s.base;
+  wand.origBase = s.origBase;
+  wand.place = { ...s.place };
   wand.zoneIndex = null;
-  renderWand();
+  if (wand.tool === 'move' && MASKS.some(k => wand[k])) {
+    applyPlace(); // the pixels must be those of this step before they are baked
+    bakeEdits();
+    applyPlace();
+  } else if (moved) applyPlace();
+  else renderWand();
   updateUndoButtons();
 }
+
+function setGrow(value) {
+  wand.grow = value;
+  wandGrow.value = value;
+  wandGrowOut.textContent = String(value);
+}
+
+// ---------- Move tool ----------
+const moveX = document.getElementById('moveX');
+const moveY = document.getElementById('moveY');
+const moveScale = document.getElementById('moveScale');
+const moveScaleOut = document.getElementById('moveScaleOut');
+let placing = false; // a drag or a field change is in progress
+
+function updateMoveFields() {
+  const { x, y, s } = wand.place;
+  if (document.activeElement !== moveX) moveX.value = x;
+  if (document.activeElement !== moveY) moveY.value = y;
+  moveScale.value = s * 100;
+  moveScaleOut.textContent = `${Math.round(s * 1000) / 10} %`;
+}
+
+// Turns the edits made so far into a new base image, so they move with it. Called whenever the
+// move tool becomes active or restores a step: this tool never has pending edits.
+function bakeEdits() {
+  if (!MASKS.some(k => wand[k])) return;
+  const orig = toCanvas(new ImageData(new Uint8ClampedArray(originalPixels()), wand.w, wand.h));
+  wand.base = toCanvas(buildOutput(finalMask()));
+  wand.origBase = orig;
+  wand.place = { x: 0, y: 0, s: 1 };
+  MASKS.forEach(k => { wand[k] = null; });
+  wand.seeds = [];
+  wand.zoneIndex = null;
+  setGrow(0);
+}
+
+// Model behind, image in front, slightly transparent. Screen only.
+function drawOverModel(draw) {
+  wandCtx.clearRect(0, 0, wand.w, wand.h);
+  if (wand.refData) {
+    if (!wand.refCanvas) wand.refCanvas = toCanvas(new ImageData(new Uint8ClampedArray(wand.refData), wand.w, wand.h));
+    wandCtx.globalAlpha = 0.5;
+    wandCtx.drawImage(wand.refCanvas, 0, 0);
+    wandCtx.globalAlpha = 0.65;
+  }
+  draw(wandCtx);
+  wandCtx.globalAlpha = 1;
+}
+
+/**
+ * Changes the position or the scale. While `placing`, only the screen is redrawn; the pixels
+ * are computed once, by endPlace().
+ */
+function movePlace(change) {
+  if (!placing) {
+    placing = true;
+    pushHistory();
+  }
+  Object.assign(wand.place, change);
+  updateMoveFields();
+  drawOverModel(cx => drawFitted(cx, wand.base, wand.w, wand.h, wand.place));
+}
+
+function endPlace() {
+  if (!placing) return;
+  placing = false;
+  applyPlace();
+}
+
+// Recomputes the working pixels from the base image and the position
+function applyPlace() {
+  wand.data = fittedPixels(wand.base, wand.w, wand.h, wand.place);
+  wand.origData = null;
+  wand.diffCache = null;
+  updateMoveFields();
+  renderWand();
+}
+
+[[moveX, 'x'], [moveY, 'y']].forEach(([field, key]) => {
+  field.addEventListener('input', () => {
+    const v = Math.round(parseFloat(field.value));
+    if (Number.isFinite(v)) movePlace({ [key]: Math.max(-wand.w * 2, Math.min(wand.w * 2, v)) });
+  });
+  field.addEventListener('change', () => {
+    endPlace();
+    field.value = wand.place[key];
+  });
+});
+moveScale.addEventListener('input', () => movePlace({ s: Number(moveScale.value) / 100 }));
+moveScale.addEventListener('change', endPlace);
+document.getElementById('moveReset').addEventListener('click', () => {
+  if (!wand.place.x && !wand.place.y && wand.place.s === 1) return;
+  movePlace({ x: 0, y: 0, s: 1 });
+  endPlace();
+});
 
 function updateUndoButtons() {
   wandUndoBtn.disabled = wand.history.length === 0;
@@ -2387,19 +2943,40 @@ function pushHistory() {
 }
 
 function undoWand() {
+  endPlace();
   if (!wand.history.length) return;
   wand.redo.push(snapshotWand());
   restoreWand(wand.history.pop());
 }
 
 function redoWand() {
+  endPlace();
   if (!wand.redo.length) return;
   wand.history.push(snapshotWand());
   restoreWand(wand.redo.pop());
 }
 
+// Help line and controls of each tool (data-tools in index.html lists the tools of a control)
+const TOOL_HINTS = {
+  flood: 'wandHint', eraser: 'hintEraser', magic: 'hintMagic',
+  diff: 'hintDiff', move: 'hintMove', recover: 'hintRecover'
+};
+
 function setTool(tool) {
+  endPlace();
+  if (tool === 'move' && wand.tool !== 'move' && MASKS.some(k => wand[k])) {
+    pushHistory();
+    bakeEdits();
+    wand.tool = tool;
+    applyPlace();
+  }
   wand.tool = tool;
+  document.getElementById('wandHint').textContent = translations[currentLang][TOOL_HINTS[tool]];
+  document.querySelectorAll('#wandDialog [data-tools]').forEach(el => {
+    el.hidden = !el.dataset.tools.split(' ').includes(tool);
+  });
+  wandRef.closest('label').hidden = !['diff', 'move'].includes(tool) || !wandRef.options.length;
+  wandCanvas.style.cursor = tool === 'move' ? 'move' : '';
   document.querySelectorAll('.tool').forEach(b => {
     b.setAttribute('aria-pressed', String(b.dataset.tool === tool));
   });
@@ -2426,6 +3003,8 @@ function canvasPoint(e) {
 // In "difference eraser" mode, nothing is erased. Pixels of the disc that differ from
 // the model, plus DIFF_GROW pixels around them, take the model's pixel. The last
 // pixels of the disc are blended so the brush edge itself does not draw a ring.
+// In "restore brush" mode, the pixels of the disc take the original's pixel. The last tool
+// used on a pixel wins: erasing it again cancels the restore brush there.
 const DIFF_FEATHER = 2;
 
 function paintAt(x, y) {
@@ -2438,9 +3017,15 @@ function paintAt(x, y) {
   if (wand.tool === 'diff') {
     if (!diff) return;
     if (!wand.restore) wand.restore = new Uint8Array(w * h);
+  } else if (wand.tool === 'recover') {
+    if (!wand.keep) wand.keep = new Uint8Array(w * h);
   } else if (!wand.manual) {
     wand.manual = new Uint8Array(w * h);
   }
+  ownMask(wand.tool === 'diff' ? 'restore' : 'manual');
+  ownMask('keep');
+  const keep = wand.keep;
+  const recover = wand.tool === 'recover';
   const wide = diff && wand.diffCache ? wand.diffCache.wide : null;
   const magic = wand.tool === 'magic';
   const seed = wand.stroke ? wand.stroke.seed : 0;
@@ -2455,18 +3040,24 @@ function paintAt(x, y) {
       const px = x + dx;
       if (px < 0 || px >= w) continue;
       const i = py * w + px;
-      if (wide) {
-        if (!wide[i]) continue;
+      if (wide || recover) {
+        if (wide && !wide[i]) continue;
         let wgt = 255;
         if (feather > 0) {
           const dist = Math.sqrt(dist2);
           if (dist > r - feather) wgt = Math.max(1, (255 * (r - dist) / feather + 0.5) | 0);
         }
+        if (recover) {
+          if (wgt > keep[i]) keep[i] = wgt;
+          continue;
+        }
         if (wgt > wand.restore[i]) wand.restore[i] = wgt;
+        if (keep) keep[i] = 0;
         continue;
       }
       if (magic && !matches(d, i, seed, thr)) continue;
       wand.manual[i] = 1;
+      if (keep) keep[i] = 0;
     }
   }
 }
@@ -2567,7 +3158,8 @@ let brushPointer = null; // last pointer position over the canvas (client coordi
 
 /** Shows, moves or hides the brush circle depending on the tool and pointer position. */
 function updateBrushCursor() {
-  const isBrush = wand.tool === 'eraser' || wand.tool === 'magic' || wand.tool === 'diff';
+  const isBrush = wand.tool === 'eraser' || wand.tool === 'magic' ||
+                  wand.tool === 'diff' || wand.tool === 'recover';
   if (!isBrush || !brushPointer || !wand.data) {
     brushCursor.hidden = true;
     return;
@@ -2589,6 +3181,7 @@ function updateBrushCursor() {
   brushCursor.style.left = (brushPointer.x - wr.left + wrap.scrollLeft) + 'px';
   brushCursor.style.top = (brushPointer.y - wr.top + wrap.scrollTop) + 'px';
   brushCursor.classList.toggle('is-magic', wand.tool === 'magic');
+  brushCursor.classList.toggle('is-recover', wand.tool === 'recover');
   brushCursor.hidden = false;
 }
 
@@ -2620,6 +3213,14 @@ document.addEventListener('keydown', e => {
     dropZone(wand.seeds.length - 1);
     return;
   }
+  // Arrow keys move the image
+  const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+  if (step && wand.tool === 'move' && !inField && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    e.preventDefault();
+    const n = e.shiftKey ? 10 : 1;
+    movePlace({ x: wand.place.x + step[0] * n, y: wand.place.y + step[1] * n });
+    return;
+  }
   if (!(e.ctrlKey || e.metaKey)) return;
   const k = e.key.toLowerCase();
   if (k === 'z' && !e.shiftKey) { e.preventDefault(); undoWand(); }
@@ -2627,6 +3228,11 @@ document.addEventListener('keydown', e => {
   else if (k === '+' || k === '=') { e.preventDefault(); zoomBy(1.25); }
   else if (k === '-') { e.preventDefault(); zoomBy(1 / 1.25); }
   else if (k === '0') { e.preventDefault(); wand.zoom = 0; applyZoom(); }
+});
+
+// One undo step per press, however long the key is held
+document.addEventListener('keyup', e => {
+  if (e.key.startsWith('Arrow') && wandDialog.open && document.activeElement !== moveScale) endPlace();
 });
 
 // Ctrl + wheel: zoom the editor (not the page)
@@ -2653,6 +3259,7 @@ window.addEventListener('beforeunload', e => {
 // Index of the zone that covers this pixel, or -1. The clicked seed wins if the pointer
 // is on it. Otherwise the newest zone covering the pixel wins.
 function zoneIndexAt(pixel) {
+  if (wand.keep && wand.keep[pixel]) return -1; // given back by the restore brush
   const exact = wand.seeds.indexOf(pixel);
   if (exact !== -1) return exact;
   if (!wand.flood || !wand.flood[pixel]) return -1;
@@ -2685,10 +3292,20 @@ wandCanvas.addEventListener('pointerdown', e => {
     }
     pushHistory();
     wand.seeds.push(seed);
+    if (wand.keep && wand.keep[seed]) { // restored pixels: the wand removes them again
+      ownMask('keep');
+      const { mask } = computeMask(seed, Number(wandTol.value), wandGlobal.checked);
+      for (let i = 0; i < mask.length; i++) if (mask[i]) wand.keep[i] = 0;
+    }
     // Stacking only paints the new zone. A full rebuild happens when the map is missing
     // (first zone, or just after undo) and when a zone is removed.
     if (wand.zoneIndex && wand.flood && wand.zoneIndex.length === wand.w * wand.h) appendZone(seed);
     else refreshWandMask();
+    return;
+  }
+  if (wand.tool === 'move') {
+    wand.drag = { px: p.x, py: p.y, x: wand.place.x, y: wand.place.y };
+    wandCanvas.setPointerCapture(e.pointerId);
     return;
   }
   // Eraser: a brush stroke starts here
@@ -2703,6 +3320,14 @@ wandCanvas.addEventListener('pointerdown', e => {
 });
 
 wandCanvas.addEventListener('pointermove', e => {
+  if (wand.drag) {
+    const p = canvasPoint(e);
+    const dx = p.x - wand.drag.px;
+    const dy = p.y - wand.drag.py;
+    if (!placing && !dx && !dy) return;
+    movePlace({ x: wand.drag.x + dx, y: wand.drag.y + dy });
+    return;
+  }
   if (!wand.stroke) return;
   const p = canvasPoint(e);
   paintTo(p.x, p.y);
@@ -2710,6 +3335,11 @@ wandCanvas.addEventListener('pointermove', e => {
 });
 
 function endStroke() {
+  if (wand.drag) {
+    wand.drag = null;
+    endPlace();
+    return;
+  }
   if (!wand.stroke) return;
   wand.stroke = null;
   renderWand();
@@ -2739,22 +3369,23 @@ document.getElementById('wandCancel').addEventListener('click', () => wandDialog
 document.getElementById('wandApply').addEventListener('click', () => {
   const name = wand.name;
   if (!name) return;
+  endPlace();
   const m = finalMask();
-  // Nothing to save: no pixel removed, none taken from the model, size unchanged
-  const changed = (m && m.some(v => v)) || (wand.restore && wand.restore.some(v => v)) || wand.resized;
+  // Nothing to save: no pixel removed or replaced, size and position unchanged
+  const changed = (m && m.some(v => v)) || (wand.restore && wand.restore.some(v => v)) || wand.resized ||
+    (wand.keep && wand.keep.some(v => v)) || wand.base !== images[name].img ||
+    wand.place.x || wand.place.y || wand.place.s !== 1;
   if (!changed) {
     wandDialog.close();
     return;
   }
   // Same output as the preview, so what you see is what gets saved
   const out = buildOutput(m);
-  const c = document.createElement('canvas');
-  c.width = wand.w;
-  c.height = wand.h;
-  c.getContext('2d').putImageData(out, 0, 0);
-  c.toBlob(blob => {
+  const source = toCanvas(new ImageData(new Uint8ClampedArray(originalPixels()), wand.w, wand.h));
+  toCanvas(out).toBlob(blob => {
     if (!originals[name]) originals[name] = files[name];
-    loadFile(name, new File([blob], `${name}.png`, { type: 'image/png' }));
+    sources[name] = source;
+    loadFile(name, new File([blob], `${name}.png`, { type: 'image/png' }), true);
     wandDialog.close();
     setStatus(translations[currentLang].wandDone, 'ok');
   }, 'image/png');
